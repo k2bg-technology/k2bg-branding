@@ -25,6 +25,7 @@ export class DrizzleFetchPostSummariesByCategoryQueryService
     const direction = orderBy === 'asc' ? asc : desc;
     const whereClause = and(
       eq(posts.type, 'ARTICLE'),
+      eq(posts.status, 'PUBLISHED'),
       eq(posts.category, category)
     );
 

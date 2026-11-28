@@ -2,7 +2,10 @@
   "extends": "tsconfig/nextjs.json",
   "compilerOptions": {
     "plugins": [{ "name": "next" }],
-    "types": ["test-utils/jestDomMatchers", "webpack-env"]
+    "types": ["test-utils/jestDomMatchers", "webpack-env"],
+    "paths": {
+      "content-schema": ["../../packages/content-schema/src/index.ts"]
+    }
   },
   "include": ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts"],
   "exclude": ["node_modules"]

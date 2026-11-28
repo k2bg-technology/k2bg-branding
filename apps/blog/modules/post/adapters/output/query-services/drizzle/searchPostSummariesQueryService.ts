@@ -29,6 +29,7 @@ export class DrizzleSearchPostSummariesQueryService
     const titlePattern = `%${escapeLike(query)}%`;
     const whereClause = and(
       eq(posts.type, 'ARTICLE'),
+      eq(posts.status, 'PUBLISHED'),
       ilike(posts.title, titlePattern)
     );
 

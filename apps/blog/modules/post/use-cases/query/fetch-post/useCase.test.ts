@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { Slug } from '../../../domain';
 import type { AuthorOutput } from '../../shared';
 import { PostNotFoundError } from '../../shared';
 import { createPost } from '../../shared/testing/factories';
@@ -20,6 +21,24 @@ describe('FetchPost', () => {
   });
 
   describe('execute', () => {
+    it('resolves by ID and returns the stored new slug for the canonical URL', async () => {
+      const post = createPost({ slug: Slug.create('new-slug') });
+      const sut = new FetchPost({
+        fetchPost: async (id) =>
+          id.getValue() === '550e8400-e29b-41d4-a716-446655440000'
+            ? { post, author: null }
+            : null,
+      });
+
+      const result = await sut.execute({
+        id: '550e8400-e29b-41d4-a716-446655440000',
+      });
+
+      expect(result.post.slug).toBe(
+        '550e8400-e29b-41d4-a716-446655440000/new-slug'
+      );
+    });
+
     it('returns post when found', async () => {
       const post = createPost();
       const author = createMockAuthor();

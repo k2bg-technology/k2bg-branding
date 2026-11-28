@@ -23,9 +23,10 @@ export class DrizzleFetchPostSummariesQueryService
     const { page, pageSize, orderBy } = params;
     const offset = (page - 1) * pageSize;
     const direction = orderBy === 'asc' ? asc : desc;
-    const whereClause = params.status
-      ? and(eq(posts.type, 'ARTICLE'), eq(posts.status, params.status))
-      : eq(posts.type, 'ARTICLE');
+    const whereClause = and(
+      eq(posts.type, 'ARTICLE'),
+      eq(posts.status, 'PUBLISHED')
+    );
 
     try {
       const [rows, totalRow] = await Promise.all([

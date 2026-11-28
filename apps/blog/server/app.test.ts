@@ -82,8 +82,11 @@ describe('OpenAPIHono app composition', () => {
   });
 
   describe('authentication', () => {
-    it('returns 401 without API key', async () => {
-      const res = await app.request('/api/posts', { method: 'PATCH' });
+    it.each([
+      ['PATCH', '/api/posts'],
+      ['PUT', '/api/content'],
+    ])('returns 401 without API key for %s %s', async (method, path) => {
+      const res = await app.request(path, { method });
 
       const statusUnauthorized = 401;
       expect(res.status).toBe(statusUnauthorized);

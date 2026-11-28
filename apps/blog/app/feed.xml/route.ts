@@ -1,5 +1,4 @@
 import { createFetchPostSummariesUseCase } from '../../infrastructure/di';
-import { PostStatus } from '../../modules/post/domain';
 import type { PostSummaryOutput } from '../../modules/post/use-cases';
 import { getBlogSiteBaseUrl } from '../siteMetadata';
 import { buildRssFeed } from './rss';
@@ -32,7 +31,6 @@ async function fetchAllPublishedPostSummaries() {
     const result = await fetchPostSummaries.execute({
       page,
       pageSize: PAGE_SIZE,
-      status: PostStatus.PUBLISHED,
     });
     const posts = previousPosts.concat(result.items);
 

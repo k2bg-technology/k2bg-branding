@@ -6,6 +6,7 @@ import {
   DrizzleFetchPostQueryService,
   DrizzleFetchPostSummariesByCategoryQueryService,
   DrizzleFetchPostSummariesQueryService,
+  DrizzleMarkdownPostImportRepository,
   DrizzlePostBatchRepository,
   DrizzleSearchPostSummariesQueryService,
   NotionExternalImageSource,
@@ -17,6 +18,7 @@ import { FetchPost } from '../../modules/post/use-cases/query/fetch-post';
 import { FetchPostSummaries } from '../../modules/post/use-cases/query/fetch-post-summaries';
 import { FetchPostSummariesByCategory } from '../../modules/post/use-cases/query/fetch-post-summaries-by-category';
 import { SearchPostSummaries } from '../../modules/post/use-cases/query/search-post-summaries';
+import { ImportPostsFromBundle } from '../../modules/post/use-cases/sync/import-posts-from-bundle';
 import { SyncHeroImages } from '../../modules/post/use-cases/sync/sync-hero-images';
 import { SyncPostsFromExternal } from '../../modules/post/use-cases/sync/sync-posts-from-external';
 import { CloudinaryOgImageUrlGenerator, getCloudinary } from '../cloudinary';
@@ -67,7 +69,8 @@ export function createSyncPostsFromExternalUseCase(): SyncPostsFromExternal {
 
   return new SyncPostsFromExternal(
     new NotionExternalPostSource(notionClient, n2m),
-    new DrizzlePostBatchRepository(db)
+    new DrizzlePostBatchRepository(db),
+    postLogger
   );
 }
 
@@ -82,6 +85,13 @@ export function createSyncHeroImagesUseCase(): SyncHeroImages {
       new NotionAffiliateExternalImageSource(notionClient),
     ],
     new CloudinaryImageRepository(cloudinary),
+    postLogger
+  );
+}
+
+export function createImportPostsFromBundleUseCase(): ImportPostsFromBundle {
+  return new ImportPostsFromBundle(
+    new DrizzleMarkdownPostImportRepository(getDrizzleClient()),
     postLogger
   );
 }

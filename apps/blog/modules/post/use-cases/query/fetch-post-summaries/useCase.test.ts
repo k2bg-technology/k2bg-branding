@@ -1,5 +1,4 @@
 import { describe, expect, it, vi } from 'vitest';
-import { PostStatus } from '../../../domain';
 import { InvalidPaginationError } from '../../shared';
 import {
   createPostSummaryOutput,
@@ -34,11 +33,8 @@ describe('FetchPostSummaries', () => {
     it('selects the first ten descending summaries by default', async () => {
       const firstPageSummary = createPostSummaryOutput({ id: 'first-page-id' });
       const queryService = createMockQueryService({
-        fetchPostSummaries: async ({ page, pageSize, orderBy, status }) =>
-          page === 1 &&
-          pageSize === 10 &&
-          orderBy === 'desc' &&
-          status === undefined
+        fetchPostSummaries: async ({ page, pageSize, orderBy }) =>
+          page === 1 && pageSize === 10 && orderBy === 'desc'
             ? { posts: [firstPageSummary], totalCount: 1 }
             : { posts: [], totalCount: 0 },
       });
@@ -47,21 +43,6 @@ describe('FetchPostSummaries', () => {
       const result = await sut.execute();
 
       expect(result.items.map((post) => post.id)).toEqual(['first-page-id']);
-    });
-
-    it('selects summaries with the requested publication status', async () => {
-      const publishedSummary = createPostSummaryOutput({ id: 'published-id' });
-      const queryService = createMockQueryService({
-        fetchPostSummaries: async ({ status }) =>
-          status === PostStatus.PUBLISHED
-            ? { posts: [publishedSummary], totalCount: 1 }
-            : { posts: [], totalCount: 0 },
-      });
-      const sut = new FetchPostSummaries(queryService);
-
-      const result = await sut.execute({ status: PostStatus.PUBLISHED });
-
-      expect(result.items.map((post) => post.id)).toEqual(['published-id']);
     });
 
     it('calculates pagination correctly', async () => {

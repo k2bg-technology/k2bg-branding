@@ -98,7 +98,7 @@ describe('DrizzleFetchPostSummariesQueryService', () => {
     expect(result.posts.map((p) => p.id)).toEqual([article.id.getValue()]);
   });
 
-  it('excludes posts whose status is not the requested status', async () => {
+  it('excludes posts whose status is not PUBLISHED', async () => {
     await seedAuthor();
     const db = getTestDb();
     const publishedArticle = createPost();
@@ -120,7 +120,6 @@ describe('DrizzleFetchPostSummariesQueryService', () => {
       page: 1,
       pageSize: 10,
       orderBy: 'desc',
-      status: PostStatus.PUBLISHED,
     });
 
     expect(result.totalCount).toBe(1);

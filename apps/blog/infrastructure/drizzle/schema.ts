@@ -7,6 +7,7 @@ import {
   boolean,
   foreignKey,
   index,
+  integer,
   pgEnum,
   pgTable,
   primaryKey,
@@ -16,6 +17,8 @@ import {
   uniqueIndex,
   uuid,
 } from 'drizzle-orm/pg-core';
+
+export const sourceEnum = pgEnum('Source', ['NOTION', 'MARKDOWN']);
 
 export const typeEnum = pgEnum('Type', ['ARTICLE', 'PAGE']);
 
@@ -64,6 +67,8 @@ export const posts = pgTable(
   {
     id: serial('id'),
     uuid: text('uuid').notNull(),
+    source: sourceEnum('source').notNull().default('NOTION'),
+    locale: text('locale').notNull().default('ja'),
     title: text('title').notNull(),
     content: text('content').notNull(),
     type: typeEnum('type').notNull().default('ARTICLE'),
@@ -89,7 +94,7 @@ export const posts = pgTable(
   },
   (table) => [
     primaryKey({ name: 'Post_pkey', columns: [table.id] }),
-    uniqueIndex('Post_uuid_key').on(table.uuid),
+    uniqueIndex('Post_uuid_locale_key').on(table.uuid, table.locale),
     foreignKey({
       name: 'Post_authorId_fkey',
       columns: [table.authorId],
@@ -224,3 +229,14 @@ export const contactSubmissions = pgTable(
     ),
   ]
 );
+
+export const contentImports = pgTable('content_imports', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  commitSha: text('commit_sha').notNull(),
+  formatVersion: integer('format_version').notNull(),
+  upsertedCount: integer('upserted_count').notNull(),
+  unpublishedCount: integer('unpublished_count').notNull(),
+  createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
+    .notNull()
+    .defaultNow(),
+});

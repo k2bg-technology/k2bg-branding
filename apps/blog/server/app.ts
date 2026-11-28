@@ -3,7 +3,12 @@ import { OpenAPIHono } from '@hono/zod-openapi';
 import { apiKeyAuth } from './middleware/apiKeyAuth';
 import { errorHandler } from './middleware/errorHandler';
 import { requestLogger } from './middleware/requestLogger';
-import { mediaRoutes, postRoutes, revalidationRoutes } from './routes';
+import {
+  contentRoutes,
+  mediaRoutes,
+  postRoutes,
+  revalidationRoutes,
+} from './routes';
 
 const app = new OpenAPIHono().basePath('/api');
 
@@ -23,6 +28,7 @@ app.use('*', async (c, next) => {
   return apiKeyAuth(c, next);
 });
 
+app.route('/', contentRoutes);
 app.route('/', postRoutes);
 app.route('/', mediaRoutes);
 app.route('/', revalidationRoutes);

@@ -47,9 +47,9 @@ describe('GET', () => {
       },
     ];
     execute.mockImplementation(
-      async ({ page = 1, status }: FetchPostSummariesInput) => ({
+      async ({ page = 1 }: FetchPostSummariesInput) => ({
         items: posts
-          .filter((post) => post.status === status)
+          .filter((post) => post.status === PostStatus.PUBLISHED)
           .slice(page - 1, page),
         totalCount: posts.length,
         totalPages: posts.length,
