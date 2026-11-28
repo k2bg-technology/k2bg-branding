@@ -62,7 +62,7 @@ export const Default: Story = {
     ),
   },
   play: async ({ canvas, userEvent }) => {
-    const trigger = canvas.getByRole('combobox', { name: 'Region' });
+    const trigger = await canvas.findByRole('combobox', { name: 'Region' });
 
     await userEvent.tab();
     await userEvent.keyboard('{ArrowDown}');
@@ -100,7 +100,7 @@ export const WithPlaceholder: Story = {
   },
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByRole('combobox', { name: 'Region' })
+      await canvas.findByRole('combobox', { name: 'Region' })
     ).toHaveTextContent('All regions');
   },
 };
@@ -125,11 +125,15 @@ export const LongList: Story = {
     ),
   },
   play: async ({ canvas, userEvent }) => {
-    const trigger = canvas.getByRole('combobox', { name: 'Account' });
+    const trigger = await canvas.findByRole('combobox', { name: 'Account' });
 
     await userEvent.click(trigger);
     const listbox = await within(document.body).findByRole('listbox');
-    await waitFor(() => expect(listbox).toBeVisible());
+    await waitFor(() =>
+      expect(
+        within(listbox).getByRole('option', { name: 'Account 1' })
+      ).toHaveFocus()
+    );
     await userEvent.tab();
 
     await waitFor(() =>
@@ -148,7 +152,7 @@ export const Disabled: Story = {
   },
   play: async ({ canvas }) => {
     await expect(
-      canvas.getByRole('combobox', { name: 'Region' })
+      await canvas.findByRole('combobox', { name: 'Region' })
     ).toBeDisabled();
   },
 };
