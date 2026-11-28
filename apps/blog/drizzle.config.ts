@@ -18,6 +18,7 @@ export default defineConfig({
     'Account',
     'Verification',
     'contact_submissions',
+    'content_imports',
   ],
   strict: true,
   verbose: true,

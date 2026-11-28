@@ -12,6 +12,7 @@ export {
   createFetchPostSummariesByCategoryUseCase,
   createFetchPostSummariesUseCase,
   createFetchPostUseCase,
+  createImportPostsFromBundleUseCase,
   createSearchPostSummariesUseCase,
   createSyncHeroImagesUseCase,
   createSyncPostsFromExternalUseCase,

@@ -20,18 +20,44 @@ describe('SyncPostsFromExternal', () => {
   const createMockBatchRepository = (
     overrides: Partial<PostBatchRepository> = {}
   ): PostBatchRepository => ({
-    upsertAll: vi.fn().mockResolvedValue(undefined),
+    upsertAll: vi.fn().mockResolvedValue({ skippedPostIds: [] }),
     ...overrides,
   });
 
   describe('execute', () => {
+    it('excludes Markdown-owned posts from the synced output and count', async () => {
+      const posts = createPosts(2);
+      const externalSource = createMockExternalSource({
+        fetchAll: vi.fn().mockResolvedValue({ posts, authors: [] }),
+      });
+      const repository = createMockBatchRepository({
+        upsertAll: vi
+          .fn()
+          .mockResolvedValue({ skippedPostIds: [posts[0].id.getValue()] }),
+      });
+      const sut = new SyncPostsFromExternal(externalSource, repository, {
+        warn: vi.fn(),
+        error: vi.fn(),
+      });
+
+      const result = await sut.execute();
+
+      expect(result.count).toBe(1);
+      expect(result.syncedPosts.map((post) => post.id)).toEqual([
+        posts[1].id.getValue(),
+      ]);
+    });
+
     it('syncs posts from external source', async () => {
       const posts = createPosts(3);
       const externalSource = createMockExternalSource({
         fetchAll: vi.fn().mockResolvedValue({ posts, authors: [] }),
       });
       const batchRepository = createMockBatchRepository();
-      const sut = new SyncPostsFromExternal(externalSource, batchRepository);
+      const sut = new SyncPostsFromExternal(externalSource, batchRepository, {
+        warn: vi.fn(),
+        error: vi.fn(),
+      });
 
       const result = await sut.execute();
 
@@ -45,9 +71,12 @@ describe('SyncPostsFromExternal', () => {
       const externalSource = createMockExternalSource({
         fetchAll: vi.fn().mockResolvedValue({ posts, authors }),
       });
-      const upsertAll = vi.fn().mockResolvedValue(undefined);
+      const upsertAll = vi.fn().mockResolvedValue({ skippedPostIds: [] });
       const batchRepository = createMockBatchRepository({ upsertAll });
-      const sut = new SyncPostsFromExternal(externalSource, batchRepository);
+      const sut = new SyncPostsFromExternal(externalSource, batchRepository, {
+        warn: vi.fn(),
+        error: vi.fn(),
+      });
 
       await sut.execute();
 
@@ -60,7 +89,10 @@ describe('SyncPostsFromExternal', () => {
       });
       const upsertAll = vi.fn();
       const batchRepository = createMockBatchRepository({ upsertAll });
-      const sut = new SyncPostsFromExternal(externalSource, batchRepository);
+      const sut = new SyncPostsFromExternal(externalSource, batchRepository, {
+        warn: vi.fn(),
+        error: vi.fn(),
+      });
 
       const result = await sut.execute();
 
@@ -73,7 +105,10 @@ describe('SyncPostsFromExternal', () => {
         fetchAll: vi.fn().mockRejectedValue(new Error('API error')),
       });
       const batchRepository = createMockBatchRepository();
-      const sut = new SyncPostsFromExternal(externalSource, batchRepository);
+      const sut = new SyncPostsFromExternal(externalSource, batchRepository, {
+        warn: vi.fn(),
+        error: vi.fn(),
+      });
 
       await expect(sut.execute()).rejects.toThrow(SyncError);
     });
@@ -86,7 +121,10 @@ describe('SyncPostsFromExternal', () => {
       const batchRepository = createMockBatchRepository({
         upsertAll: vi.fn().mockRejectedValue(new Error('Database error')),
       });
-      const sut = new SyncPostsFromExternal(externalSource, batchRepository);
+      const sut = new SyncPostsFromExternal(externalSource, batchRepository, {
+        warn: vi.fn(),
+        error: vi.fn(),
+      });
 
       await expect(sut.execute()).rejects.toThrow(SyncError);
     });
@@ -97,7 +135,10 @@ describe('SyncPostsFromExternal', () => {
         fetchAll: vi.fn().mockResolvedValue({ posts: [post], authors: [] }),
       });
       const batchRepository = createMockBatchRepository();
-      const sut = new SyncPostsFromExternal(externalSource, batchRepository);
+      const sut = new SyncPostsFromExternal(externalSource, batchRepository, {
+        warn: vi.fn(),
+        error: vi.fn(),
+      });
 
       const result = await sut.execute();
 

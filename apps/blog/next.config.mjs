@@ -50,7 +50,7 @@ const config = {
   agentRules: false,
   reactStrictMode: true,
   reactCompiler: true,
-  transpilePackages: ['ui', 'tailwind-config', 'logger'],
+  transpilePackages: ['ui', 'tailwind-config', 'logger', 'content-schema'],
   outputFileTracingRoot: monorepoRoot,
   turbopack: {},
   async redirects() {

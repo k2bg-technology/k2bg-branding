@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
 import type { DrizzleClient } from '../../../../../../infrastructure/drizzle/client';
 import {
   authors,
@@ -7,26 +7,47 @@ import {
 import type { Post } from '../../../../domain';
 import type { AuthorRecord, PostBatchRepository } from '../../../../use-cases';
 import { RepositoryError } from '../../../shared';
+import { UNKNOWN_AUTHOR_NAME } from '../../../shared/constants';
 import { toPersistence } from './mapper';
-
-// Stand-in author name written when sync encounters a post whose author UUID
-// has not been seen before; matches the Prisma connectOrCreate fallback.
-const UNKNOWN_AUTHOR_NAME = 'Unknown Author';
 
 export class DrizzlePostBatchRepository implements PostBatchRepository {
   constructor(private readonly db: DrizzleClient) {}
 
-  async upsertAll(posts: Post[], authorRecords: AuthorRecord[]): Promise<void> {
+  async upsertAll(
+    posts: Post[],
+    authorRecords: AuthorRecord[]
+  ): Promise<{ skippedPostIds: string[] }> {
     if (posts.length === 0) {
-      return;
+      return { skippedPostIds: [] };
     }
 
     try {
-      await this.db.transaction(async (tx) => {
+      return await this.db.transaction(async (tx) => {
+        const ownedRows = await tx
+          .select({ uuid: postsTable.uuid })
+          .from(postsTable)
+          .where(
+            and(
+              inArray(
+                postsTable.uuid,
+                posts.map((post) => post.id.getValue())
+              ),
+              eq(postsTable.source, 'MARKDOWN')
+            )
+          );
+        const skippedPostIds = ownedRows.map((row) => row.uuid);
+        const incomingPosts = posts.filter(
+          (post) => !skippedPostIds.includes(post.id.getValue())
+        );
+        const authorIds = new Set(
+          incomingPosts.map((post) => post.authorId.getValue())
+        );
         // Authors go first: Post_authorId_fkey requires the rows to exist
         // before any new post referencing them is inserted.
         const now = new Date();
-        for (const record of authorRecords) {
+        for (const record of authorRecords.filter((record) =>
+          authorIds.has(record.id)
+        )) {
           await tx
             .insert(authors)
             .values({
@@ -45,7 +66,7 @@ export class DrizzlePostBatchRepository implements PostBatchRepository {
             });
         }
 
-        for (const post of posts) {
+        for (const post of incomingPosts) {
           const data = toPersistence(post);
 
           const [existingPost] = await tx
@@ -69,9 +90,10 @@ export class DrizzlePostBatchRepository implements PostBatchRepository {
 
           await tx
             .insert(postsTable)
-            .values(data)
+            .values({ ...data, source: 'NOTION', locale: 'ja' })
             .onConflictDoUpdate({
-              target: postsTable.uuid,
+              target: [postsTable.uuid, postsTable.locale],
+              setWhere: eq(postsTable.source, 'NOTION'),
               set: {
                 title: data.title,
                 content: data.content,
@@ -88,6 +110,7 @@ export class DrizzlePostBatchRepository implements PostBatchRepository {
               },
             });
         }
+        return { skippedPostIds };
       });
     } catch (error) {
       throw new RepositoryError(

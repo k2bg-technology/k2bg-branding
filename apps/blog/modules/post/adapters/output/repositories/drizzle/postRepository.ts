@@ -36,7 +36,7 @@ export class DrizzlePostRepository implements PostRepository {
         .insert(posts)
         .values(data)
         .onConflictDoUpdate({
-          target: posts.uuid,
+          target: [posts.uuid, posts.locale],
           set: {
             title: data.title,
             content: data.content,

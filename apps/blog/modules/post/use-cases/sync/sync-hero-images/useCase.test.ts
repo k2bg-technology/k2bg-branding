@@ -29,6 +29,7 @@ describe('SyncHeroImages', () => {
 
   const createMockLogger = (): Logger => ({
     error: vi.fn(),
+    warn: vi.fn(),
   });
 
   describe('execute', () => {

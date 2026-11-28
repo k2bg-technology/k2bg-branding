@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { DrizzleClient } from '../../../../../../infrastructure/drizzle/client';
 import { posts } from '../../../../../../infrastructure/drizzle/schema';
 import type { PostId } from '../../../../domain';
@@ -15,7 +15,10 @@ export class DrizzleFetchPostQueryService implements FetchPostQueryService {
   async fetchPost(id: PostId): Promise<PostWithAuthor | null> {
     try {
       const row = await this.db.query.posts.findFirst({
-        where: eq(posts.uuid, id.getValue()),
+        where: and(
+          eq(posts.uuid, id.getValue()),
+          eq(posts.status, 'PUBLISHED')
+        ),
         with: { author: true },
       });
 

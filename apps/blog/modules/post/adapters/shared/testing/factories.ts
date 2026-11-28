@@ -29,6 +29,8 @@ export function createDrizzlePostRow(
   return {
     id: 1,
     uuid: '550e8400-e29b-41d4-a716-446655440000',
+    source: 'NOTION',
+    locale: 'ja',
     title: 'Test Post Title',
     content: 'This is the test post content.',
     type: 'ARTICLE',
