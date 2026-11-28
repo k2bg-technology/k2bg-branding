@@ -1,5 +1,6 @@
 import type { Post as BundlePost, ContentBundle } from 'content-schema';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { DEFAULT_VALUES } from '../../shared/constants';
 import { contentBundleToPosts } from './mapper';
 
 function createItem(overrides: Partial<BundlePost> = {}): BundlePost {
@@ -93,6 +94,26 @@ describe('contentBundleToPosts', () => {
         name: 'Writer',
         avatarUrl: null,
       },
+    ]);
+  });
+
+  it('keeps a supplied hero image and supplies the placeholder when it is omitted', () => {
+    const heroImage = 'https://example.com/hero.png';
+    const bundle = createBundle({
+      posts: [
+        createItem({ heroImage }),
+        createItem({ id: '550e8400-e29b-41d4-a716-446655440001' }),
+      ],
+    });
+    const sut = contentBundleToPosts;
+
+    const result = sut(bundle);
+
+    expect(result.success).toBe(true);
+    if (!result.success) throw new Error('Expected mapped posts');
+    expect(result.posts.map((post) => post.imageUrl.getValue())).toEqual([
+      heroImage,
+      DEFAULT_VALUES.PLACEHOLDER_IMAGE_URL,
     ]);
   });
 
