@@ -8,12 +8,17 @@ import {
 } from '../../../../../domain';
 import { barsSectionSchema } from './bars';
 import { calendarHeatmapSectionSchema } from './calendarHeatmap';
+import { candlestickSectionSchema } from './candlestick';
 import { donutSectionSchema, treemapSectionSchema } from './composition';
 import { controlSchema } from './controls';
 import { matrixHeatmapSectionSchema } from './matrixHeatmap';
 import { pivotTableSectionSchema } from './pivotTable';
 import { scatterSectionSchema } from './scatter';
-import { sourceSchema, statTilesSectionSchema } from './statTiles';
+import {
+  dashboardIdSchema,
+  sourceSchema,
+  statTilesSectionSchema,
+} from './statTiles';
 import { tableSectionSchema } from './table';
 import { timeSeriesSectionSchema } from './timeSeries';
 
@@ -38,6 +43,7 @@ function supportsTimeZone(timeZone: string): boolean {
 const sectionSchemasByKind = {
   [SectionKind.STAT_TILES]: statTilesSectionSchema,
   [SectionKind.TIME_SERIES]: timeSeriesSectionSchema,
+  [SectionKind.CANDLESTICK]: candlestickSectionSchema,
   [SectionKind.TABLE]: tableSectionSchema,
   [SectionKind.BARS]: barsSectionSchema,
   [SectionKind.CALENDAR_HEATMAP]: calendarHeatmapSectionSchema,
@@ -92,7 +98,7 @@ const sectionSchema = sectionSchemaBase satisfies z.ZodType<
 >;
 
 const dashboardDefinitionSchemaBase = z.strictObject({
-  id: z.string().regex(/^[a-z0-9]+(?:-[a-z0-9]+)*$/),
+  id: dashboardIdSchema,
   title: z.string().min(1),
   description: z.string().min(1).optional(),
   grain: z.enum([PeriodGrain.MONTH, PeriodGrain.WEEK, PeriodGrain.DAY]),
@@ -129,6 +135,7 @@ const dashboardDefinitionSchemaBase = z.strictObject({
       accumulatingSince: z.string().min(1).optional(),
       availableFrom: z.string().min(1).optional(),
       notReady: z.string().min(1).optional(),
+      selectionRequired: z.string().min(1).optional(),
       nullCategory: z.string().min(1).optional(),
       missingValue: z.string().min(1).optional(),
       applyControls: z.string().min(1).optional(),

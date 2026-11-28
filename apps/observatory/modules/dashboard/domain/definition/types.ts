@@ -3,6 +3,7 @@ import type { CalendarRange, PeriodGrain, SectionGrain } from '../period';
 export const SectionKind = {
   STAT_TILES: 'stat-tiles',
   TIME_SERIES: 'time-series',
+  CANDLESTICK: 'candlestick',
   TABLE: 'table',
   BARS: 'bars',
   CALENDAR_HEATMAP: 'calendar-heatmap',
@@ -88,7 +89,11 @@ interface TableColumnBase {
 }
 
 export type TableColumnDefinition =
-  | (TableColumnBase & { type: 'text' | 'date' | 'timestamp' })
+  | (TableColumnBase & {
+      type: 'text';
+      link?: { dashboard: string; control: string };
+    })
+  | (TableColumnBase & { type: 'date' | 'timestamp' })
   | (TableColumnBase & {
       type: 'number';
       format: ValueFormat;
@@ -238,12 +243,38 @@ export interface TimeSeriesSection extends SectionGateFields {
   window?: number;
   variant: 'line' | 'area';
   stacked: boolean;
+  gaps?: 'break' | 'connect';
   format: ValueFormat;
   unit?: string;
   series?: TimeSeriesSeriesDefinition[];
   pivot?: TimeSeriesPivot;
   thresholds?: { value: number; label?: string }[];
   bands?: { from: number; to: number }[];
+}
+
+interface CandleBinding {
+  column: string;
+  label: string;
+}
+
+export interface CandlestickSection extends Omit<SectionGateFields, 'period'> {
+  id: string;
+  title: string;
+  source: SourceDefinition;
+  kind: typeof SectionKind.CANDLESTICK;
+  width?: SectionWidth;
+  controls?: string[];
+  period?: never;
+  requiredControl?: string;
+  grain?: PeriodGrain;
+  window?: number;
+  format: ValueFormat;
+  unit?: string;
+  open: CandleBinding;
+  high: CandleBinding;
+  low: CandleBinding;
+  close: CandleBinding;
+  colors?: 'green-up' | 'red-up';
 }
 
 export interface CalendarHeatmapSection extends SectionGateFields {
@@ -424,6 +455,7 @@ export interface ScatterSection extends SectionGateFields {
 export type AggregatingSection =
   | StatTilesSection
   | TimeSeriesSection
+  | CandlestickSection
   | CalendarHeatmapSection;
 export type Section =
   | AggregatingSection
@@ -458,6 +490,7 @@ export interface DashboardDefinition {
     accumulatingSince?: string;
     availableFrom?: string;
     notReady?: string;
+    selectionRequired?: string;
     nullCategory?: string;
     missingValue?: string;
     applyControls?: string;
