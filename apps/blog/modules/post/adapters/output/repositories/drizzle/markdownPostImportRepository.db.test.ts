@@ -74,6 +74,56 @@ describe('DrizzleMarkdownPostImportRepository', () => {
     ]);
   });
 
+  it('stores supplied authors, replacing the values of an existing author', async () => {
+    const existingAuthorId = '660e8400-e29b-41d4-a716-446655440001';
+    const newAuthorId = '660e8400-e29b-41d4-a716-446655440002';
+    await getTestDb()
+      .insert(authors)
+      .values({
+        uuid: existingAuthorId,
+        name: 'Old name',
+        avatarUrl: 'https://example.com/old.png',
+        updatedAt: new Date('2024-01-01T00:00:00Z'),
+      });
+    const sut = new DrizzleMarkdownPostImportRepository(getTestDb());
+
+    await sut.replaceAll({
+      ...input,
+      posts: [
+        createPost({ authorId: AuthorId.create(existingAuthorId) }),
+        createPost({
+          id: PostId.create('550e8400-e29b-41d4-a716-446655440002'),
+          authorId: AuthorId.create(newAuthorId),
+        }),
+      ],
+      authors: [
+        {
+          id: existingAuthorId,
+          name: 'New name',
+          avatarUrl: 'https://example.com/new.png',
+        },
+        { id: newAuthorId, name: 'Second author', avatarUrl: null },
+      ],
+    });
+
+    const storedAuthors = await getTestDb()
+      .select({
+        uuid: authors.uuid,
+        name: authors.name,
+        avatarUrl: authors.avatarUrl,
+      })
+      .from(authors)
+      .orderBy(authors.uuid);
+    expect(storedAuthors).toEqual([
+      {
+        uuid: existingAuthorId,
+        name: 'New name',
+        avatarUrl: 'https://example.com/new.png',
+      },
+      { uuid: newAuthorId, name: 'Second author', avatarUrl: null },
+    ]);
+  });
+
   it('takes ownership of a Notion post and overwrites its file values', async () => {
     const original = createPost();
     await new DrizzlePostBatchRepository(getTestDb()).upsertAll([original], []);
