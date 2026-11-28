@@ -1,5 +1,5 @@
 {
-  "id": "0fbf3b57-c9d0-4fbc-8b00-9fb0f86f2fd0",
+  "id": "603ba73d-1a4a-4ab0-b36d-f9686635e272",
   "prevId": "b007e146-f103-422b-987d-e9c1fd721371",
   "version": "7",
   "dialect": "postgresql",
@@ -283,8 +283,8 @@
           "primaryKey": false,
           "notNull": true
         },
-        "deleted_count": {
-          "name": "deleted_count",
+        "unpublished_count": {
+          "name": "unpublished_count",
           "type": "integer",
           "primaryKey": false,
           "notNull": true

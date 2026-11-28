@@ -132,7 +132,7 @@ describe('PUT /content', () => {
   it('imports mapped content and revalidates public pages', async () => {
     const result = {
       upsertedCount: 1,
-      deletedCount: 2,
+      unpublishedCount: 2,
       takenOverPostIds: [post.id],
     };
     const useCase = new ImportPostsFromBundle(

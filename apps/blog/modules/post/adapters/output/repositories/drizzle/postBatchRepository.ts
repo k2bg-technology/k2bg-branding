@@ -32,7 +32,8 @@ export class DrizzlePostBatchRepository implements PostBatchRepository {
                 postsTable.uuid,
                 posts.map((post) => post.id.getValue())
               ),
-              eq(postsTable.source, 'MARKDOWN')
+              eq(postsTable.source, 'MARKDOWN'),
+              eq(postsTable.locale, 'ja')
             )
           );
         const skippedPostIds = ownedRows.map((row) => row.uuid);
@@ -72,7 +73,9 @@ export class DrizzlePostBatchRepository implements PostBatchRepository {
           const [existingPost] = await tx
             .select({ uuid: postsTable.uuid })
             .from(postsTable)
-            .where(eq(postsTable.uuid, data.uuid))
+            .where(
+              and(eq(postsTable.uuid, data.uuid), eq(postsTable.locale, 'ja'))
+            )
             .limit(1);
 
           // Mirror Prisma connectOrCreate: seed the stand-in author only on the

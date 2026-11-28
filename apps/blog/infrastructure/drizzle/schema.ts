@@ -235,7 +235,7 @@ export const contentImports = pgTable('content_imports', {
   commitSha: text('commit_sha').notNull(),
   formatVersion: integer('format_version').notNull(),
   upsertedCount: integer('upserted_count').notNull(),
-  deletedCount: integer('deleted_count').notNull(),
+  unpublishedCount: integer('unpublished_count').notNull(),
   createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
     .notNull()
     .defaultNow(),

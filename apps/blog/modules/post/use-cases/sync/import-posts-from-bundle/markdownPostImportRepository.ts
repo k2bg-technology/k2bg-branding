@@ -10,7 +10,7 @@ export interface ImportPostsInput {
 }
 export interface ImportPostsResult {
   upsertedCount: number;
-  deletedCount: number;
+  unpublishedCount: number;
   takenOverPostIds: string[];
 }
 export interface MarkdownPostImportRepository {

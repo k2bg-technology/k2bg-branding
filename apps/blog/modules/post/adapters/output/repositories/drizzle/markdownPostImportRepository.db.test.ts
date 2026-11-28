@@ -29,11 +29,6 @@ async function seedNotionAndMarkdownRows(
   await repository.replaceAll({ ...input, locale: 'en', posts: [markdown] });
 }
 
-async function selectPostKeys() {
-  const rows = await getTestDb().select().from(posts);
-  return rows.map((row) => `${row.uuid}/${row.locale}`).sort();
-}
-
 describe('DrizzleMarkdownPostImportRepository', () => {
   beforeAll(truncateAllTables);
   afterEach(truncateAllTables);
@@ -48,7 +43,7 @@ describe('DrizzleMarkdownPostImportRepository', () => {
 
     expect(result).toEqual({
       upsertedCount: 1,
-      deletedCount: 0,
+      unpublishedCount: 0,
       takenOverPostIds: [],
     });
     expect(await getTestDb().select().from(posts)).toEqual([
@@ -69,7 +64,7 @@ describe('DrizzleMarkdownPostImportRepository', () => {
         commitSha,
         formatVersion: 1,
         upsertedCount: 1,
-        deletedCount: 0,
+        unpublishedCount: 0,
       }),
     ]);
   });
@@ -149,39 +144,103 @@ describe('DrizzleMarkdownPostImportRepository', () => {
     ]);
   });
 
-  it('deletes Markdown rows outside the published set and keeps Notion rows and other locales', async () => {
-    const repository = new DrizzleMarkdownPostImportRepository(getTestDb());
-    await seedNotionAndMarkdownRows(repository);
-    const incoming = createPost({
-      id: PostId.create('550e8400-e29b-41d4-a716-446655440002'),
-    });
-    const sut = repository;
+  it.each([
+    {
+      scenario: 'a non-empty',
+      incomingPosts: [
+        createPost({
+          id: PostId.create('550e8400-e29b-41d4-a716-446655440002'),
+        }),
+      ],
+    },
+    { scenario: 'an empty', incomingPosts: [] },
+  ])(
+    'archives withdrawn Markdown rows with $scenario published set and preserves Notion rows and other locales',
+    async ({ incomingPosts }) => {
+      const sut = new DrizzleMarkdownPostImportRepository(getTestDb());
+      await seedNotionAndMarkdownRows(sut);
+      const beforeRows = await getTestDb().select().from(posts);
+      const unchangedRows = beforeRows.filter(
+        (row) => row.source === 'NOTION' || row.locale === 'en'
+      );
 
-    const result = await sut.replaceAll({ ...input, posts: [incoming] });
+      const result = await sut.replaceAll({ ...input, posts: incomingPosts });
 
-    expect(result.deletedCount).toBe(1);
-    expect(await selectPostKeys()).toEqual([
-      '550e8400-e29b-41d4-a716-446655440000/en',
-      '550e8400-e29b-41d4-a716-446655440001/ja',
-      '550e8400-e29b-41d4-a716-446655440002/ja',
-    ]);
-  });
+      const storedRows = await getTestDb().select().from(posts);
+      expect(result.unpublishedCount).toBe(1);
+      expect(storedRows).toHaveLength(3 + incomingPosts.length);
+      expect(storedRows).toEqual(expect.arrayContaining(unchangedRows));
+      expect(storedRows).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({
+            uuid: '550e8400-e29b-41d4-a716-446655440000',
+            locale: 'ja',
+            status: 'ARCHIVED',
+            source: 'MARKDOWN',
+          }),
+        ])
+      );
+      expect(await getTestDb().select().from(contentImports)).toEqual(
+        expect.arrayContaining([
+          expect.objectContaining({ unpublishedCount: 1 }),
+        ])
+      );
+    }
+  );
 
-  it('deletes only Markdown rows of the locale when the published set is empty', async () => {
-    const repository = new DrizzleMarkdownPostImportRepository(getTestDb());
-    await seedNotionAndMarkdownRows(repository);
-    const sut = repository;
+  it('does not count an already archived post on a later import', async () => {
+    const sut = new DrizzleMarkdownPostImportRepository(getTestDb());
+    await sut.replaceAll({ ...input, posts: [createPost()] });
+    await sut.replaceAll({ ...input, posts: [] });
+    const archivedRows = await getTestDb().select().from(posts);
 
     const result = await sut.replaceAll({ ...input, posts: [] });
 
-    expect(result.deletedCount).toBe(1);
-    expect(await selectPostKeys()).toEqual([
-      '550e8400-e29b-41d4-a716-446655440000/en',
-      '550e8400-e29b-41d4-a716-446655440001/ja',
+    expect(result.unpublishedCount).toBe(0);
+    expect(await getTestDb().select().from(posts)).toEqual(archivedRows);
+  });
+
+  it('restores an archived post to published when it returns to the bundle', async () => {
+    const sut = new DrizzleMarkdownPostImportRepository(getTestDb());
+    const post = createPost();
+    await sut.replaceAll({ ...input, posts: [post] });
+    await sut.replaceAll({ ...input, posts: [] });
+
+    await sut.replaceAll({ ...input, posts: [post] });
+
+    expect(await getTestDb().select().from(posts)).toEqual([
+      expect.objectContaining({
+        uuid: post.id.getValue(),
+        locale: 'ja',
+        status: 'PUBLISHED',
+        source: 'MARKDOWN',
+      }),
     ]);
   });
 
-  it('rolls back post, author, deletion, and audit changes when an audit write fails', async () => {
+  it('keeps a withdrawn file-owned post archived across the next Notion sync', async () => {
+    const original = createPost();
+    const notionRepository = new DrizzlePostBatchRepository(getTestDb());
+    await notionRepository.upsertAll([original], []);
+    const sut = new DrizzleMarkdownPostImportRepository(getTestDb());
+    const replacement = createPost({ title: Title.create('File title') });
+
+    await sut.replaceAll({ ...input, posts: [replacement] });
+    await sut.replaceAll({ ...input, posts: [] });
+    await notionRepository.upsertAll([original], []);
+
+    expect(await getTestDb().select().from(posts)).toEqual([
+      expect.objectContaining({
+        uuid: original.id.getValue(),
+        locale: 'ja',
+        status: 'ARCHIVED',
+        source: 'MARKDOWN',
+        title: 'File title',
+      }),
+    ]);
+  });
+
+  it('rolls back post, author, archive, and audit changes when an audit write fails', async () => {
     const sut = new DrizzleMarkdownPostImportRepository(getTestDb());
     await sut.replaceAll({ ...input, posts: [createPost()] });
     const beforePosts = await getTestDb().select().from(posts);

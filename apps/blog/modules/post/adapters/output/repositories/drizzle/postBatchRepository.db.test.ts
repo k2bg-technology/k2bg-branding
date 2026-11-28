@@ -182,6 +182,39 @@ describe('DrizzlePostBatchRepository', () => {
       expect(storedAuthor.avatarUrl).toBeNull();
     });
 
+    it('imports the Japanese Notion row when only the English row is Markdown-owned', async () => {
+      const original = createPost();
+      await new DrizzleMarkdownPostImportRepository(getTestDb()).replaceAll({
+        commitSha: 'a'.repeat(40),
+        formatVersion: 1,
+        locale: 'en',
+        authors: [],
+        posts: [createPost({ title: Title.create('English file title') })],
+      });
+      const sut = new DrizzlePostBatchRepository(getTestDb());
+
+      const result = await sut.upsertAll([original], []);
+
+      expect(result.skippedPostIds).toEqual([]);
+      expect(
+        await getTestDb().select().from(posts).orderBy(posts.locale)
+      ).toEqual([
+        expect.objectContaining({
+          uuid: original.id.getValue(),
+          locale: 'en',
+          source: 'MARKDOWN',
+          title: 'English file title',
+        }),
+        expect.objectContaining({
+          uuid: original.id.getValue(),
+          locale: 'ja',
+          source: 'NOTION',
+          title: 'Test Post Title',
+          status: 'PUBLISHED',
+        }),
+      ]);
+    });
+
     it('keeps Markdown-owned posts and skips authors used only by the skipped Notion posts', async () => {
       await new DrizzleMarkdownPostImportRepository(getTestDb()).replaceAll({
         commitSha: 'a'.repeat(40),

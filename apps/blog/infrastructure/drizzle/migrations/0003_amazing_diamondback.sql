@@ -4,7 +4,7 @@ CREATE TABLE "content_imports" (
 	"commit_sha" text NOT NULL,
 	"format_version" integer NOT NULL,
 	"upserted_count" integer NOT NULL,
-	"deleted_count" integer NOT NULL,
+	"unpublished_count" integer NOT NULL,
 	"created_at" timestamp with time zone DEFAULT now() NOT NULL
 );
 --> statement-breakpoint

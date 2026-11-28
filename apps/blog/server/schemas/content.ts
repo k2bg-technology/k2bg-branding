@@ -16,7 +16,7 @@ export const ContentImportErrorResponseSchema = z
 export const ImportContentResponseSchema = z
   .object({
     upsertedCount: z.number(),
-    deletedCount: z.number(),
+    unpublishedCount: z.number(),
     takenOverPostIds: z.array(z.string()),
   })
   .openapi('ImportContentResponse');

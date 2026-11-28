@@ -1,4 +1,4 @@
-import { and, eq, inArray, notInArray } from 'drizzle-orm';
+import { and, eq, inArray, ne, notInArray } from 'drizzle-orm';
 import type { DrizzleClient } from '../../../../../../infrastructure/drizzle/client';
 import {
   authors,
@@ -80,12 +80,14 @@ export class DrizzleMarkdownPostImportRepository
               set: values,
             });
         }
-        const deleted = await tx
-          .delete(posts)
+        const unpublished = await tx
+          .update(posts)
+          .set({ status: 'ARCHIVED', updatedAt: now })
           .where(
             and(
               eq(posts.source, 'MARKDOWN'),
               eq(posts.locale, input.locale),
+              ne(posts.status, 'ARCHIVED'),
               publishedIds.length > 0
                 ? notInArray(posts.uuid, publishedIds)
                 : undefined
@@ -94,14 +96,14 @@ export class DrizzleMarkdownPostImportRepository
           .returning({ uuid: posts.uuid });
         const result = {
           upsertedCount: input.posts.length,
-          deletedCount: deleted.length,
+          unpublishedCount: unpublished.length,
           takenOverPostIds: takenOverRows.map((row) => row.uuid),
         };
         await tx.insert(contentImports).values({
           commitSha: input.commitSha,
           formatVersion: input.formatVersion,
           upsertedCount: result.upsertedCount,
-          deletedCount: result.deletedCount,
+          unpublishedCount: result.unpublishedCount,
         });
         return result;
       });
