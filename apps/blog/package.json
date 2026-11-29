@@ -29,7 +29,7 @@
     "db:verify": "pnpm db:verify:up && pnpm db:verify:wait && DATABASE_URL=postgres://postgres:postgres@127.0.0.1:55432/k2bg_blog pnpm db:migrate && DATABASE_URL=postgres://postgres:postgres@127.0.0.1:55432/k2bg_blog pnpm db:pull && DATABASE_URL=postgres://postgres:postgres@127.0.0.1:55432/k2bg_blog pnpm db:check && DATABASE_URL=postgres://postgres:postgres@127.0.0.1:55432/k2bg_blog pnpm db:generate; status=$?; pnpm db:verify:down; exit $status"
   },
   "dependencies": {
-    "@aws-sdk/client-ses": "^3.1177.0",
+    "@aws-sdk/client-ses": "^3.1178.0",
     "@emotion/is-prop-valid": "^1.4.0",
     "@hcaptcha/react-hcaptcha": "^2.2.0",
     "@hono/swagger-ui": "^0.6.2",
@@ -72,7 +72,7 @@
     "@tailwindcss/postcss": "^4.3.5",
     "@testcontainers/postgresql": "^12.2.2",
     "@types/node": "^17.0.45",
-    "@types/react": "^19.3.1",
+    "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@types/react-syntax-highlighter": "^15.5.13",
     "autoprefixer": "^10.7.0",
@@ -86,7 +86,7 @@
     "postcss-preset-env": "^11.6.3",
     "shiki": "^4.6.0",
     "shiki-transformer-copy-button": "^0.0.6",
-    "storybook": "^10.6.8",
+    "storybook": "^10.6.9",
     "tailwind-config": "workspace:*",
     "tailwindcss": "^4.3.5",
     "test-utils": "workspace:*",
