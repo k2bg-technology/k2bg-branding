@@ -140,11 +140,12 @@ Then `SyncError` or the underlying adapter error is surfaced.
 
 Given posts contain hero image URLs  
 When hero image synchronization runs  
-Then images are uploaded through the image repository and post image URLs are updated.
+Then synchronization skips file-owned image IDs and uploads the remaining images
+through the image repository.
 
-Given image upload or persistence fails  
-When hero image synchronization runs  
-Then `SyncError` or the underlying adapter error is surfaced.
+If the file-owned image ID lookup fails, synchronization raises `SyncError`
+before uploading any images. Individual upload failures count as failures and
+the remaining uploads continue.
 
 ### UC8 - Import a Markdown content bundle
 

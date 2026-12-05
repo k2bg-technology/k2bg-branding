@@ -54,6 +54,7 @@ export {
 } from './shared';
 export {
   type ExternalImageSource,
+  type FileOwnedImageIdSource,
   type ImageRepository,
   type ImageSourceRecord,
   SyncHeroImages,

@@ -3,6 +3,7 @@ import type {
   ExternalImageSource,
   ImageSourceRecord,
 } from './externalImageSource';
+import type { FileOwnedImageIdSource } from './fileOwnedImageIdSource';
 import type { ImageRepository } from './imageRepository';
 
 export interface SyncHeroImagesOutput {
@@ -15,14 +16,32 @@ export class SyncHeroImages {
   constructor(
     private readonly imageSources: ExternalImageSource[],
     private readonly imageRepository: ImageRepository,
+    private readonly fileOwnedImageIds: FileOwnedImageIdSource,
     private readonly logger: Logger
   ) {}
 
   async execute(): Promise<SyncHeroImagesOutput> {
     try {
       const allImages = await this.collectImagesFromAllSources();
+      const ownedIds = new Set(
+        await this.fileOwnedImageIds.fetchFileOwnedImageIds()
+      );
+      const skippedIds = new Set<string>();
+      const imagesToUpload = allImages.filter(({ id }) => {
+        if (ownedIds.has(id)) {
+          skippedIds.add(id);
+          return false;
+        }
+        return true;
+      });
+      if (skippedIds.size > 0) {
+        this.logger.warn(
+          { imageIds: Array.from(skippedIds) },
+          'Skipped file-owned hero images'
+        );
+      }
 
-      const results = await this.uploadImages(allImages);
+      const results = await this.uploadImages(imagesToUpload);
 
       const uploaded = results.filter((r) => r.success);
       const failed = results.filter((r) => !r.success);

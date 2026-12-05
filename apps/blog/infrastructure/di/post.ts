@@ -1,4 +1,5 @@
 import { NotionAffiliateExternalImageSource } from '../../modules/affiliate/adapters/output';
+import { DrizzleFileOwnedImageIdQueryService } from '../../modules/content-import/adapters/output/query-services/drizzle/fileOwnedImageIdQueryService';
 import { NotionMediaExternalImageSource } from '../../modules/media/adapters/output';
 import {
   CloudinaryImageRepository,
@@ -83,6 +84,7 @@ export function createSyncHeroImagesUseCase(): SyncHeroImages {
       new NotionAffiliateExternalImageSource(notionClient),
     ],
     new CloudinaryImageRepository(cloudinary),
+    new DrizzleFileOwnedImageIdQueryService(getDrizzleClient()),
     postLogger
   );
 }
