@@ -1,8 +1,16 @@
 import type { StorybookConfig } from '@storybook/nextjs';
 
-import { dirname } from 'path';
+import { dirname, join } from 'path';
 
 import { fileURLToPath } from 'url';
+
+const blogDirectory = join(dirname(fileURLToPath(import.meta.url)), '..');
+
+// Server-only data access must not enter the browser bundle.
+const moduleMocks = {
+  'infrastructure/di/media': '.storybook/mocks/di/media',
+  'infrastructure/di/affiliate': '.storybook/mocks/di/affiliate',
+};
 
 /**
  * This function is used to resolve the absolute path of a package.
@@ -19,6 +27,19 @@ const config: StorybookConfig = {
   staticDirs: ['../public'],
   features: {
     experimentalRSC: true,
+  },
+  webpackFinal: (webpackConfig) => {
+    webpackConfig.resolve ??= {};
+    webpackConfig.resolve.alias = {
+      ...webpackConfig.resolve.alias,
+      ...Object.fromEntries(
+        Object.entries(moduleMocks).map(([modulePath, mockPath]) => [
+          join(blogDirectory, modulePath),
+          join(blogDirectory, mockPath),
+        ])
+      ),
+    };
+    return webpackConfig;
   },
 };
 export default config;
