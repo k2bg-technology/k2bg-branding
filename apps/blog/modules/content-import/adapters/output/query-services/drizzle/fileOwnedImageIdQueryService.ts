@@ -11,21 +11,21 @@ import { RepositoryError } from '../../../shared/errors';
 export class DrizzleFileOwnedImageIdQueryService
   implements FileOwnedImageIdSource
 {
-  constructor(private readonly db: DrizzleClient) {}
+  constructor(private readonly database: DrizzleClient) {}
 
   async fetchFileOwnedImageIds(): Promise<string[]> {
     try {
-      const rows = await this.db
+      const rows = await this.database
         .select({ id: posts.uuid })
         .from(posts)
         .where(eq(posts.source, 'MARKDOWN'))
         .union(
-          this.db
+          this.database
             .select({ id: sql<string>`cast(${media.id} as text)` })
             .from(media)
         )
         .union(
-          this.db
+          this.database
             .select({ id: sql<string>`cast(${affiliates.id} as text)` })
             .from(affiliates)
         );
