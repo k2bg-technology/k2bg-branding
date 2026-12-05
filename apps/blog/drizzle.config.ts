@@ -19,6 +19,8 @@ export default defineConfig({
     'Verification',
     'contact_submissions',
     'content_imports',
+    'media',
+    'affiliates',
   ],
   strict: true,
   verbose: true,

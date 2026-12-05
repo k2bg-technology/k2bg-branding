@@ -2,9 +2,11 @@
 // Table names, enum type names, and constraint/index/FK names are pinned to the
 // values Prisma generated so a future `drizzle-kit pull` then `drizzle-kit
 // generate` reports an empty diff (the schema-continuity safety gate for #255).
-import { relations } from 'drizzle-orm';
+import { relations, sql } from 'drizzle-orm';
 import {
+  bigint,
   boolean,
+  check,
   foreignKey,
   index,
   integer,
@@ -240,3 +242,86 @@ export const contentImports = pgTable('content_imports', {
     .notNull()
     .defaultNow(),
 });
+
+export const mediaTypeEnum = pgEnum('MediaType', ['IMAGE', 'VIDEO']);
+export const affiliateTypeEnum = pgEnum('AffiliateType', [
+  'BANNER',
+  'PRODUCT',
+  'TEXT',
+  'SUB_PROVIDER',
+]);
+
+export const media = pgTable(
+  'media',
+  {
+    id: uuid('id').primaryKey(),
+    source: sourceEnum('source').notNull(),
+    type: mediaTypeEnum('type').notNull(),
+    name: text('name').notNull(),
+    sourceFile: text('source_file'),
+    sourceUrl: text('source_url'),
+    targetUrl: text('target_url'),
+    extension: text('extension'),
+    width: bigint('width', { mode: 'number' }).notNull(),
+    height: bigint('height', { mode: 'number' }).notNull(),
+    archivedAt: timestamp('archived_at', { withTimezone: true, mode: 'date' }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp('updated_at', {
+      withTimezone: true,
+      mode: 'date',
+    }).notNull(),
+  },
+  (table) => [
+    check(
+      'media_has_source_check',
+      sql`${table.sourceFile} IS NOT NULL OR ${table.sourceUrl} IS NOT NULL`
+    ),
+  ]
+);
+
+export const affiliates = pgTable(
+  'affiliates',
+  {
+    id: uuid('id').primaryKey(),
+    source: sourceEnum('source').notNull(),
+    type: affiliateTypeEnum('type').notNull(),
+    name: text('name').notNull(),
+    targetUrl: text('target_url').notNull(),
+    provider: text('provider').notNull(),
+    providerColor: text('provider_color'),
+    imageProvider: text('image_provider'),
+    imageSourceUrl: text('image_source_url'),
+    imageWidth: bigint('image_width', { mode: 'number' }),
+    imageHeight: bigint('image_height', { mode: 'number' }),
+    subProviderIds: uuid('sub_provider_ids').array(),
+    archivedAt: timestamp('archived_at', { withTimezone: true, mode: 'date' }),
+    createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' })
+      .notNull()
+      .defaultNow(),
+    updatedAt: timestamp('updated_at', {
+      withTimezone: true,
+      mode: 'date',
+    }).notNull(),
+  },
+  (table) => [
+    check(
+      'affiliates_has_image_check',
+      sql`${table.type} NOT IN ('BANNER', 'PRODUCT') OR (
+        ${table.imageSourceUrl} IS NOT NULL AND ${table.imageWidth} IS NOT NULL
+        AND ${table.imageHeight} IS NOT NULL
+      )`
+    ),
+    check(
+      'affiliates_has_provider_color_check',
+      sql`${table.type} NOT IN ('PRODUCT', 'SUB_PROVIDER') OR ${table.providerColor} IS NOT NULL`
+    ),
+    check(
+      'affiliates_has_product_fields_check',
+      sql`${table.type} <> 'PRODUCT' OR (
+        ${table.imageProvider} IS NOT NULL AND ${table.subProviderIds} IS NOT NULL
+      )`
+    ),
+  ]
+);
