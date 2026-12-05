@@ -13,6 +13,15 @@ export const ContentImportErrorResponseSchema = z
     }),
   })
   .openapi('ContentImportErrorResponse');
+
+export const ContentImportRetryResponseSchema = z
+  .object({
+    error: ErrorResponseSchema.shape.error.extend({
+      remainingCount: z.int().nonnegative().optional(),
+    }),
+  })
+  .openapi('ContentImportRetryResponse');
+
 export const ImportContentResponseSchema = z
   .object({
     upsertedCount: z.number(),

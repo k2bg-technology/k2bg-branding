@@ -290,8 +290,31 @@ The blog app includes a **Hono**-based REST API server that integrates into Next
 | ------- | --------------- | ---------------------------------- | ----------- |
 | `PATCH` | `/api/posts`    | Sync posts from Notion to database | `x-api-key` |
 | `PATCH` | `/api/images`   | Sync hero images to CDN            | `x-api-key` |
+| `PUT`   | `/api/content`  | Import a Markdown content bundle   | `x-api-key` |
 | `GET`   | `/api/doc.json` | OpenAPI specification              | None        |
 | `GET`   | `/api/doc`      | Swagger UI                         | None        |
+
+#### Content bundle imports
+
+`PUT /api/content` accepts the bundle as JSON with its commit SHA in
+`x-content-commit-sha`. Before the database transaction, it uploads new or
+changed images to Cloudinary and records a SHA-256 digest of each source URL
+in the asset's `source_sha256` context. A published post that omits
+`heroImage` keeps its previously uploaded image. Cloudinary uploads persist
+if the database transaction fails.
+
+- `422 MISSING_IMAGE` reports items whose image has no source in the bundle and
+  is absent from Cloudinary. Other `422` codes report invalid requests or bundles.
+- `502 IMAGE_UPLOAD_FAILED` reports the images whose uploads fail or time out.
+- `503 IMPORT_DEADLINE_EXCEEDED` indicates that the import reaches its time budget.
+  `503 IMPORT_BUSY` indicates that another import holds the database lock.
+
+The caller retries a `503` after the number of seconds in `Retry-After`, and
+retries a `504` from the hosting platform the same way: an import replaces the
+whole bundle, so repeating it is safe.
+Large first imports converge over retries because successful uploads are
+skipped when the digest matches. The content repository's CI must serialize
+imports with a workflow concurrency group.
 
 ### Server Structure
 

@@ -152,8 +152,28 @@ Then `SyncError` or the underlying adapter error is surfaced.
 pages can link to other published bundle items or to ids outside the bundle.
 A link to an unpublished item in the bundle is rejected.
 
-The import uses a transaction-level advisory lock to serialize concurrent
-bundle imports. It commits posts and authors, [media](./media.md),
+The import checks Cloudinary for hero images of published articles and pages,
+IMAGE media, and BANNER and PRODUCT affiliate images, using each item's id as
+the public id. Media takes its file source first when both source fields are
+present. A published post that omits `heroImage` keeps its previously uploaded
+image. A required image with neither a source nor a Cloudinary asset rejects
+the bundle before any uploads or database writes.
+
+New and changed images upload before the database transaction, with at most four
+uploads in flight. The full source URL's SHA-256 digest in the Cloudinary
+`source_sha256` context determines whether an upload is needed. Upload
+failures prevent the database transaction. Successful uploads persist if the
+transaction fails.
+
+The import starts with a 50-second budget and reserves 15 seconds for the
+database. An exhausted budget returns a retryable response. Large first
+imports converge over retries because matching Cloudinary digests skip completed
+uploads. The content repository's CI must serialize imports with a workflow
+concurrency group.
+
+The transaction uses an advisory try-lock and a 10-second per-statement
+timeout. An import returns a retryable response if the lock is already held.
+The transaction commits posts and authors, [media](./media.md),
 [affiliates](./affiliate.md), and the import audit row together. For the imported
 locale, published bundle posts take ownership of matching Notion rows and
 withdrawn Markdown posts become archived. Notion synchronization preserves
@@ -161,6 +181,12 @@ Markdown-owned rows.
 
 The response includes the post upsert and unpublish counts, the ids taken over
 from Notion, and separate upsert and archive counts for media and affiliates.
+
+The API reports missing images as `422 MISSING_IMAGE` and failed uploads as
+`502 IMAGE_UPLOAD_FAILED`, with the affected items and fields in `issues`.
+`503 IMPORT_DEADLINE_EXCEEDED` covers a lookup timeout or exhausted budget and
+includes the count of unstarted uploads when known. `503 IMPORT_BUSY` reports
+lock contention. The caller retries either `503` after the `Retry-After` interval.
 
 ## Contracts
 
@@ -173,7 +199,7 @@ from Notion, and separate upsert and archive counts for media and affiliates.
 | `FetchAllSlugs`                | use case              | optional order direction       | post id and slug list | adapter errors              |
 | `SyncPostsFromExternal`        | use case / Hono route | no body                        | sync result           | `SyncError`, adapter errors |
 | `SyncHeroImages`               | use case / Hono route | no body                        | sync result           | `SyncError`, adapter errors |
-| `ImportContentBundle`           | use case / Hono route | content bundle, commit SHA     | import counts and takeover ids | validation issues, repository errors |
+| `ImportContentBundle`           | use case / Hono route | content bundle, commit SHA     | import counts and takeover ids | validation issues, `MissingImagesError`, `ImageUploadFailedError`, `ImportDeadlineError`, `ImportBusyError`, adapter errors |
 
 Permission:
 

@@ -7,13 +7,26 @@ import {
 import type { Context } from 'hono';
 import { createImportContentBundleUseCase } from '../../infrastructure/di';
 import { mapContentBundle } from '../../modules/content-import/adapters/input/content-bundle/mapper';
-import { postLogger } from '../../modules/post/adapters/shared';
+import {
+  ImageUploadFailedError,
+  ImportBusyError,
+  ImportDeadlineError,
+  MissingImagesError,
+} from '../../modules/content-import/use-cases/shared/errors';
+import {
+  postLogger,
+  RepositoryError,
+} from '../../modules/post/adapters/shared';
 import { revalidateBlogPages } from '../lib/revalidation';
 import {
   ContentImportErrorResponseSchema,
+  ContentImportRetryResponseSchema,
   ImportContentResponseSchema,
 } from '../schemas/content';
 import { ErrorResponseSchema } from '../schemas/shared';
+
+const IMPORT_BUDGET_MS = 50_000;
+const RETRY_AFTER_SECONDS = '5';
 
 const importContentRoute = createRoute({
   method: 'put',
@@ -55,6 +68,25 @@ const importContentRoute = createRoute({
       content: { 'application/json': { schema: ErrorResponseSchema } },
       description: 'Import failed',
     },
+    502: {
+      content: {
+        'application/json': { schema: ContentImportErrorResponseSchema },
+      },
+      description: 'One or more image uploads failed',
+    },
+    503: {
+      headers: {
+        'Retry-After': {
+          description: 'Seconds to wait before retrying',
+          schema: { type: 'integer' },
+        },
+      },
+      content: {
+        'application/json': { schema: ContentImportRetryResponseSchema },
+      },
+      description:
+        'The import exhausted its time budget or another import holds the database lock',
+    },
   },
 });
 
@@ -89,6 +121,7 @@ const contentRoutes = new OpenAPIHono();
 contentRoutes.openapi(
   importContentRoute,
   async (c) => {
+    const deadline = performance.now() + IMPORT_BUDGET_MS;
     const raw = await c.req.text();
     const parsed = (() => {
       try {
@@ -113,14 +146,84 @@ contentRoutes.openapi(
     const mapped = mapContentBundle(validation.bundle);
     if (!mapped.success)
       return invalidContent(c, 'INVALID_BUNDLE', mapped.issues);
-    const result = await createImportContentBundleUseCase().execute({
-      commitSha: c.req.valid('header')['x-content-commit-sha'],
-      formatVersion: validation.bundle.formatVersion,
-      locale: validation.bundle.locale,
-      ...mapped.content,
-    });
-    revalidateBlogPages();
-    return c.json(result, 200);
+    const commitSha = c.req.valid('header')['x-content-commit-sha'];
+    try {
+      const result = await createImportContentBundleUseCase().execute(
+        {
+          commitSha,
+          formatVersion: validation.bundle.formatVersion,
+          locale: validation.bundle.locale,
+          ...mapped.content,
+          images: mapped.images,
+        },
+        { deadline }
+      );
+      revalidateBlogPages();
+      return c.json(result, 200);
+    } catch (error) {
+      if (error instanceof MissingImagesError) {
+        return invalidContent(
+          c,
+          'MISSING_IMAGE',
+          error.issues.map((issue) => ({
+            ...issue,
+            message: 'Image is missing from the bundle and Cloudinary',
+          }))
+        );
+      }
+      if (error instanceof ImageUploadFailedError) {
+        const code = 'IMAGE_UPLOAD_FAILED';
+        postLogger.error(
+          { commitSha, code, issueCount: error.issues.length },
+          'Content import image uploads failed'
+        );
+        return c.json(
+          {
+            error: {
+              code,
+              message: error.message,
+              status: 502,
+              timestamp: new Date().toISOString(),
+              issues: error.issues.map((issue) => ({
+                ...issue,
+                message: 'Image upload failed',
+              })),
+            },
+          },
+          502
+        );
+      }
+      if (
+        error instanceof ImportDeadlineError ||
+        error instanceof ImportBusyError
+      ) {
+        const isDeadline = error instanceof ImportDeadlineError;
+        const code = isDeadline ? 'IMPORT_DEADLINE_EXCEEDED' : 'IMPORT_BUSY';
+        const remainingCount = isDeadline ? error.remainingCount : undefined;
+        postLogger.warn(
+          { commitSha, code, remainingCount },
+          'Content import requires a retry'
+        );
+        c.header('Retry-After', RETRY_AFTER_SECONDS);
+        return c.json(
+          {
+            error: {
+              code,
+              message: error.message,
+              status: 503,
+              timestamp: new Date().toISOString(),
+              ...(remainingCount === undefined ? {} : { remainingCount }),
+            },
+          },
+          503
+        );
+      }
+      if (error instanceof RepositoryError) {
+        // Drizzle errors can include bind values that the API logger would emit.
+        throw new Error('Content import persistence failed');
+      }
+      throw error;
+    }
   },
   (result, c) => {
     if (!result.success) return invalidContent(c, 'INVALID_COMMIT_SHA');

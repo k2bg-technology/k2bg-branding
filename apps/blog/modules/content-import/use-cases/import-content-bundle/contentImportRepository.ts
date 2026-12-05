@@ -24,5 +24,6 @@ export interface ContentImportResult {
 }
 
 export interface ContentImportRepository {
+  /** @throws {ImportBusyError} When another import holds the persistence lock. */
   replaceAll(input: ContentImportInput): Promise<ContentImportResult>;
 }
