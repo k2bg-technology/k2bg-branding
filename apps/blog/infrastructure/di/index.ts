@@ -6,13 +6,13 @@ export {
   createEnforceContactRateLimitUseCase,
   createSendEmailUseCase,
 } from './contact';
+export { createImportContentBundleUseCase } from './contentImport';
 export { createFetchMediaUseCase } from './media';
 export {
   createFetchAllSlugsUseCase,
   createFetchPostSummariesByCategoryUseCase,
   createFetchPostSummariesUseCase,
   createFetchPostUseCase,
-  createImportPostsFromBundleUseCase,
   createSearchPostSummariesUseCase,
   createSyncHeroImagesUseCase,
   createSyncPostsFromExternalUseCase,

@@ -13,7 +13,6 @@ export {
 } from './query-services';
 export {
   CloudinaryImageRepository,
-  DrizzleMarkdownPostImportRepository,
   DrizzlePostBatchRepository,
   DrizzlePostRepository,
   toDomain,

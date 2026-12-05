@@ -8,6 +8,7 @@ import {
   PostStatus,
   PostType,
 } from './enums';
+import { UUID_PATTERN } from './uuid';
 
 export const CONTENT_BUNDLE_FORMAT_VERSION = 1;
 
@@ -18,9 +19,7 @@ export const embedTypeSchema = z.enum(EmbedType);
 export const mediaTypeSchema = z.enum(MediaType);
 export const affiliateTypeSchema = z.enum(AffiliateType);
 
-const uuidSchema = z
-  .string()
-  .regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/);
+const uuidSchema = z.string().regex(new RegExp(`^${UUID_PATTERN}$`));
 const httpsUrlSchema = z.url({ protocol: /^https$/ });
 const slugSchema = z.string().regex(/^[a-z0-9]+(-[a-z0-9]+)*$/);
 

@@ -19,7 +19,7 @@ In scope:
 - Affiliate type modeling.
 - Provider, target URL, image, and provider color fields.
 - Product-to-sub-provider references by id.
-- Fetching affiliates by id or by ids.
+- Importing Markdown affiliates and fetching affiliates by id or by ids.
 - Fetching image sources for downstream processing.
 
 Out of scope:
@@ -50,6 +50,14 @@ Out of scope:
 - Provider values are dynamic strings, not a fixed enum.
 - `Product` sub-providers are optional. They are referenced by id through `SubProviderIds`, which may be empty (`hasSubProviders()` reports presence).
 - Affiliate images use `ImageSourceUrl` only. The affiliate domain has no file-upload concept and no source-file priority.
+- A bundle import stores affiliates in Postgres and archives Markdown affiliates
+  withdrawn from the bundle. An id that returns to the bundle becomes active again.
+- Active Postgres rows supply the values. Archived rows count as missing and
+  suppress fallback. Single and batch fetches query Notion for ids absent from
+  Postgres. In a batch, sub-providers can resolve from either source.
+- Product sub-provider ids retain their bundle order in Postgres.
+- A database failure surfaces as `RepositoryError`. A Notion failure on fallback
+  surfaces as `ExternalSourceError`.
 
 ## Aggregate
 
@@ -75,7 +83,7 @@ Then `InvalidAffiliateIdError` is returned.
 
 Given a post body references multiple affiliate ids  
 When affiliates are fetched in batch  
-Then a list of concrete affiliate DTOs (each carrying its type-specific fields: provider, target URL, and any image/provider-color data) is returned.
+Then a map keyed by the resolved ids is returned. Each value is a concrete affiliate DTO with its type-specific fields.
 
 Given one or more ids are malformed  
 When affiliates are fetched in batch  
@@ -92,7 +100,7 @@ Then only image-bearing affiliates produce image source outputs.
 | Operation              | Boundary                 | Request       | Response / Result     | Errors                                              |
 | ---------------------- | ------------------------ | ------------- | --------------------- | --------------------------------------------------- |
 | `FetchAffiliate`       | use case                 | affiliate id  | affiliate DTO         | `AffiliateNotFoundError`, `InvalidAffiliateIdError` |
-| `FetchAffiliatesByIds` | use case                 | affiliate ids | affiliate DTO list    | invalid id errors                                   |
+| `FetchAffiliatesByIds` | use case                 | affiliate ids | affiliate DTO map    | invalid id errors                                   |
 | `FetchAllImageSources` | use case / query service | none          | `ImageSourceOutput[]` | adapter errors                                      |
 
 Permission:
@@ -103,4 +111,5 @@ Permission:
 
 - Domain-unit tests cover concrete entity requirements, value object validation, and equality by id.
 - Acceptance tests cover single fetch, batch fetch, not-found behavior, and image source collection.
-- Adapter tests cover external-source type detection, affiliate mapping, and `MappingError` for unknown or incomplete external data.
+- Adapter tests cover external-source mapping, database round trips, sub-provider
+  order, and single and batch fallback behavior.

@@ -1,12 +1,12 @@
 import { Hono } from 'hono';
 import { revalidatePath } from 'next/cache';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { createImportPostsFromBundleUseCase } from '../../infrastructure/di';
-import { ImportPostsFromBundle } from '../../modules/post/use-cases/sync/import-posts-from-bundle';
+import { createImportContentBundleUseCase } from '../../infrastructure/di';
+import { ImportContentBundle } from '../../modules/content-import/use-cases/import-content-bundle/useCase';
 import { contentRoutes } from './content';
 
 vi.mock('../../infrastructure/di', () => ({
-  createImportPostsFromBundleUseCase: vi.fn(),
+  createImportContentBundleUseCase: vi.fn(),
 }));
 vi.mock('next/cache', () => ({
   revalidatePath: vi.fn(),
@@ -84,7 +84,7 @@ describe('PUT /content', () => {
     expect(response.status).toBe(422);
     const result = await response.json();
     expect(result.error).toMatchObject({ code, status: 422 });
-    expect(createImportPostsFromBundleUseCase).not.toHaveBeenCalled();
+    expect(createImportContentBundleUseCase).not.toHaveBeenCalled();
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
@@ -124,23 +124,72 @@ describe('PUT /content', () => {
           }),
         ]),
       });
-      expect(createImportPostsFromBundleUseCase).not.toHaveBeenCalled();
+      expect(createImportContentBundleUseCase).not.toHaveBeenCalled();
       expect(revalidatePath).not.toHaveBeenCalled();
     }
   );
+
+  it('rejects a media domain violation before running the import or revalidation', async () => {
+    const sut = new Hono().route('/', contentRoutes);
+    const media = {
+      id: '550e8400-e29b-41d4-a716-446655440101',
+      type: 'IMAGE',
+      name: ' ',
+      sourceUrl: 'https://example.com/image.png',
+      width: 640,
+      height: 480,
+    };
+    const useCase = new ImportContentBundle(
+      {
+        replaceAll: async () => {
+          throw new Error('Unexpected import');
+        },
+      },
+      { warn: vi.fn(), error: vi.fn() }
+    );
+    const execute = vi.spyOn(useCase, 'execute');
+    vi.mocked(createImportContentBundleUseCase).mockReturnValue(useCase);
+
+    const response = await sut.request('/content', {
+      method: 'PUT',
+      headers: { 'x-content-commit-sha': commitSha },
+      body: JSON.stringify({ ...bundle, media: [media] }),
+    });
+
+    expect(response.status).toBe(422);
+    expect(await response.json()).toMatchObject({
+      error: {
+        code: 'INVALID_BUNDLE',
+        issues: [
+          {
+            item: 'media/550e8400-e29b-41d4-a716-446655440101',
+            field: '',
+            message: 'MediaName cannot be empty',
+          },
+        ],
+      },
+    });
+    expect(execute).not.toHaveBeenCalled();
+    expect(createImportContentBundleUseCase).not.toHaveBeenCalled();
+    expect(revalidatePath).not.toHaveBeenCalled();
+  });
 
   it('imports mapped content and revalidates public pages', async () => {
     const result = {
       upsertedCount: 1,
       unpublishedCount: 2,
       takenOverPostIds: [post.id],
+      mediaUpsertedCount: 3,
+      mediaArchivedCount: 4,
+      affiliateUpsertedCount: 5,
+      affiliateArchivedCount: 6,
     };
-    const useCase = new ImportPostsFromBundle(
+    const useCase = new ImportContentBundle(
       { replaceAll: async () => result },
       { warn: vi.fn(), error: vi.fn() }
     );
     const execute = vi.spyOn(useCase, 'execute');
-    vi.mocked(createImportPostsFromBundleUseCase).mockReturnValue(useCase);
+    vi.mocked(createImportContentBundleUseCase).mockReturnValue(useCase);
     const sut = new Hono().route('/', contentRoutes);
 
     const response = await sut.request('/content', {

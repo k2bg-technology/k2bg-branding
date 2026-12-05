@@ -18,5 +18,9 @@ export const ImportContentResponseSchema = z
     upsertedCount: z.number(),
     unpublishedCount: z.number(),
     takenOverPostIds: z.array(z.string()),
+    mediaUpsertedCount: z.number(),
+    mediaArchivedCount: z.number(),
+    affiliateUpsertedCount: z.number(),
+    affiliateArchivedCount: z.number(),
   })
   .openapi('ImportContentResponse');
