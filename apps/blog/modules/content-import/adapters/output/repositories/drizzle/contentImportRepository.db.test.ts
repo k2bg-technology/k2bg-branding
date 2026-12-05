@@ -1,7 +1,7 @@
-import { eq, isNull, sql } from 'drizzle-orm';
+import { eq, isNull } from 'drizzle-orm';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
-import { afterEach, assert, beforeAll, describe, expect, it, vi } from 'vitest';
+import { afterEach, assert, beforeAll, describe, expect, it } from 'vitest';
 import * as schema from '../../../../../../infrastructure/drizzle/schema';
 import {
   affiliates,
@@ -22,6 +22,7 @@ import {
 } from '../../../../../post/adapters/shared/testing/testDatabase';
 import { AuthorId, PostId, Slug, Title } from '../../../../../post/domain';
 import { createPost } from '../../../../../post/use-cases/shared/testing/factories';
+import { ImportBusyError } from '../../../../use-cases/shared/errors';
 import { DrizzleContentImportRepository } from './contentImportRepository';
 
 const commitSha = 'a'.repeat(40);
@@ -494,131 +495,78 @@ describe('DrizzleContentImportRepository', () => {
     ]);
   });
 
-  it('serializes concurrent imports so the later lock holder determines the active bundle', async () => {
-    const database = getTestDb();
+  it('uses a ten-second statement timeout during import and restores the session setting', async () => {
     const databaseUrl = process.env.DATABASE_URL;
     assert(databaseUrl);
-    const firstConnection = postgres(databaseUrl, { max: 1 });
-    const secondConnection = postgres(databaseUrl, { max: 1 });
-    const firstRepository = new DrizzleContentImportRepository(
-      drizzle(firstConnection, { schema })
+    const connection = postgres(databaseUrl, { max: 1 });
+    const sut = new DrizzleContentImportRepository(
+      drizzle(connection, { schema })
     );
-    const secondRepository = new DrizzleContentImportRepository(
-      drizzle(secondConnection, { schema })
-    );
-    const embeds = createEmbedInput();
 
     try {
-      const [firstSession] = await firstConnection<
-        { pid: number }[]
-      >`SELECT pg_backend_pid() AS pid`;
-      const [secondSession] = await secondConnection<
-        { pid: number }[]
-      >`SELECT pg_backend_pid() AS pid`;
-      const imports = await database.transaction(async (gate) => {
-        // Pause the first import at its post write while it holds the advisory lock.
-        await gate.execute(sql`LOCK TABLE "Post" IN SHARE MODE`);
-        const first = Promise.allSettled([
-          firstRepository.replaceAll({
-            ...input,
-            posts: [createPost()],
-            media: embeds.media.slice(0, 1),
-            affiliates: embeds.affiliates.slice(0, 1),
-          }),
-        ]);
-        await vi.waitFor(
-          async () => {
-            const locks = await gate.execute(sql`
-            SELECT granted FROM pg_locks
-            WHERE locktype = 'advisory' AND pid = ${firstSession.pid}
-          `);
-            expect([...locks]).toEqual([{ granted: true }]);
-          },
-          { timeout: 5_000 }
-        );
+      await connection`SET statement_timeout = '30s'`;
+      await connection`
+        CREATE FUNCTION assert_content_import_timeout() RETURNS trigger AS $$
+        BEGIN
+          IF current_setting('statement_timeout') <> '10s' THEN
+            RAISE EXCEPTION 'Expected a ten-second import statement timeout';
+          END IF;
+          RETURN NULL;
+        END;
+        $$ LANGUAGE plpgsql
+      `;
+      try {
+        await connection`
+          CREATE TRIGGER assert_content_import_timeout
+          BEFORE INSERT ON "Author"
+          FOR EACH STATEMENT EXECUTE FUNCTION assert_content_import_timeout()
+        `;
 
-        const second = Promise.allSettled([
-          secondRepository.replaceAll({
-            ...input,
-            commitSha: 'b'.repeat(40),
-            posts: [
-              createPost({
-                id: PostId.create('550e8400-e29b-41d4-a716-446655440002'),
-              }),
-            ],
-            media: embeds.media.slice(1),
-            affiliates: embeds.affiliates.slice(1, 2),
-          }),
-        ]);
-        await vi.waitFor(
-          async () => {
-            const locks = await gate.execute(sql`
-            SELECT granted FROM pg_locks
-            WHERE locktype = 'advisory' AND pid = ${secondSession.pid}
-          `);
-            expect([...locks]).toEqual([{ granted: false }]);
-          },
-          { timeout: 5_000 }
-        );
+        await sut.replaceAll({ ...input, posts: [createPost()] });
 
-        return [first, second];
-      });
-
-      const [[first], [second]] = await Promise.all(imports);
-      expect(first).toMatchObject({
-        status: 'fulfilled',
-        value: {
-          unpublishedCount: 0,
-          mediaArchivedCount: 0,
-          affiliateArchivedCount: 0,
-        },
-      });
-      expect(second).toMatchObject({
-        status: 'fulfilled',
-        value: {
-          unpublishedCount: 1,
-          mediaArchivedCount: 1,
-          affiliateArchivedCount: 1,
-        },
-      });
-      expect(
-        await database
-          .select({ id: posts.uuid })
-          .from(posts)
-          .where(eq(posts.status, 'PUBLISHED'))
-      ).toEqual([{ id: '550e8400-e29b-41d4-a716-446655440002' }]);
-      expect(
-        await database
-          .select({ id: media.id })
-          .from(media)
-          .where(isNull(media.archivedAt))
-      ).toEqual([{ id: '550e8400-e29b-41d4-a716-446655440102' }]);
-      expect(
-        await database
-          .select({ id: affiliates.id })
-          .from(affiliates)
-          .where(isNull(affiliates.archivedAt))
-      ).toEqual([{ id: '550e8400-e29b-41d4-a716-446655440202' }]);
-      expect(
-        await database
-          .select({
-            commitSha: contentImports.commitSha,
-            unpublishedCount: contentImports.unpublishedCount,
-          })
-          .from(contentImports)
-          .orderBy(contentImports.commitSha)
-      ).toEqual([
-        {
-          commitSha: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
-          unpublishedCount: 0,
-        },
-        {
-          commitSha: 'bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb',
-          unpublishedCount: 1,
-        },
-      ]);
+        const [setting] = await connection`SHOW statement_timeout`;
+        expect(setting).toEqual({ statement_timeout: '30s' });
+      } finally {
+        await connection`DROP FUNCTION assert_content_import_timeout() CASCADE`;
+      }
     } finally {
-      await Promise.all([firstConnection.end(), secondConnection.end()]);
+      await connection.end();
     }
+  });
+
+  it('rejects a concurrent import while the lock is held and keeps the stored bundle', async () => {
+    const database = getTestDb();
+    const sut = new DrizzleContentImportRepository(database);
+    const embeds = createEmbedInput();
+    await sut.replaceAll({
+      ...input,
+      posts: [createPost()],
+      media: embeds.media.slice(0, 1),
+      affiliates: embeds.affiliates.slice(0, 1),
+    });
+    const beforePosts = await database.select().from(posts);
+    const beforeMedia = await database.select().from(media);
+    const beforeAffiliates = await database.select().from(affiliates);
+    const beforeImports = await database.select().from(contentImports);
+    const databaseUrl = process.env.DATABASE_URL;
+    assert(databaseUrl);
+    const lockConnection = postgres(databaseUrl, { max: 1 });
+
+    try {
+      await lockConnection.begin(async (transaction) => {
+        await transaction`SELECT pg_advisory_xact_lock(613566001::bigint)`;
+
+        await expect(
+          sut.replaceAll({ ...input, commitSha: 'b'.repeat(40), posts: [] })
+        ).rejects.toThrow(ImportBusyError);
+      });
+    } finally {
+      await lockConnection.end();
+    }
+
+    expect(await database.select().from(posts)).toEqual(beforePosts);
+    expect(await database.select().from(media)).toEqual(beforeMedia);
+    expect(await database.select().from(affiliates)).toEqual(beforeAffiliates);
+    expect(await database.select().from(contentImports)).toEqual(beforeImports);
   });
 });

@@ -63,9 +63,17 @@ describe('Markdown bundle embeds', () => {
     const importer = new ImportContentBundle(
       new DrizzleContentImportRepository(database),
       {
+        findImages: async () =>
+          new Map([
+            ['550e8400-e29b-41d4-a716-446655440000', { sourceDigest: null }],
+          ]),
+        uploadImage: async () => undefined,
+      },
+      {
         warn: () => undefined,
         error: () => undefined,
-      }
+      },
+      () => 0
     );
     const mediaRepository = new FallbackMediaRepository(
       new DrizzleMediaRepository(database),
@@ -88,12 +96,16 @@ describe('Markdown bundle embeds', () => {
     assert(validation.success);
     const mapped = mapContentBundle(validation.bundle);
     assert(mapped.success);
-    const result = await importer.execute({
-      commitSha: 'a'.repeat(40),
-      formatVersion: validation.bundle.formatVersion,
-      locale: validation.bundle.locale,
-      ...mapped.content,
-    });
+    const result = await importer.execute(
+      {
+        commitSha: 'a'.repeat(40),
+        formatVersion: validation.bundle.formatVersion,
+        locale: validation.bundle.locale,
+        ...mapped.content,
+        images: mapped.images,
+      },
+      { deadline: 50_000 }
+    );
     const { media: image } = await fetchMedia.execute({
       id: '550e8400-e29b-41d4-a716-446655440101',
     });

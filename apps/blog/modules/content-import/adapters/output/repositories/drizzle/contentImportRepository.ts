@@ -10,6 +10,7 @@ import type {
   ContentImportRepository,
   ContentImportResult,
 } from '../../../../use-cases/import-content-bundle/contentImportRepository';
+import { ImportBusyError } from '../../../../use-cases/shared/errors';
 
 const CONTENT_IMPORT_LOCK_KEY = BigInt(613_566_001);
 
@@ -19,9 +20,13 @@ export class DrizzleContentImportRepository implements ContentImportRepository {
   async replaceAll(input: ContentImportInput): Promise<ContentImportResult> {
     try {
       return await this.database.transaction(async (transaction) => {
-        await transaction.execute(
-          sql`SELECT pg_advisory_xact_lock(${CONTENT_IMPORT_LOCK_KEY}::bigint)`
+        await transaction.execute(sql`SET LOCAL statement_timeout = '10s'`);
+        const [lock] = await transaction.execute<{ isAcquired: boolean }>(
+          sql`SELECT pg_try_advisory_xact_lock(${CONTENT_IMPORT_LOCK_KEY}::bigint) AS "isAcquired"`
         );
+        if (!lock.isAcquired) {
+          throw new ImportBusyError();
+        }
         const posts = await replaceMarkdownPosts(transaction, input);
         const media = await replaceMarkdownMedia(transaction, input.media);
         const affiliates = await replaceMarkdownAffiliates(
@@ -37,6 +42,9 @@ export class DrizzleContentImportRepository implements ContentImportRepository {
         return { ...posts, ...media, ...affiliates };
       });
     } catch (error) {
+      if (error instanceof ImportBusyError) {
+        throw error;
+      }
       throw new RepositoryError('Failed to import content bundle', error);
     }
   }

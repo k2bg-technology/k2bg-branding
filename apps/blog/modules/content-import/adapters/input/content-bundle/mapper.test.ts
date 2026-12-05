@@ -1,10 +1,110 @@
-import { validateContentBundle } from 'content-schema';
+import { type Post, validateContentBundle } from 'content-schema';
 import { assert, describe, expect, it } from 'vitest';
 import { bundleAffiliateItems } from '../../../../affiliate/adapters/shared/testing/bundleFixtures';
 import { bundleMediaItems } from '../../../../media/adapters/shared/testing/bundleFixtures';
 import { mapContentBundle } from './mapper';
 
 describe('mapContentBundle', () => {
+  it('selects published hero images, effective image media sources, and image affiliates', () => {
+    const sut = mapContentBundle;
+    const post = {
+      id: '550e8400-e29b-41d4-a716-446655440001',
+      title: 'Sample article',
+      type: 'ARTICLE',
+      status: 'PUBLISHED',
+      slug: 'article',
+      excerpt: '',
+      category: 'ENGINEERING',
+      tags: [],
+      releaseDate: '2024-01-01',
+      revisionDate: '2024-01-01',
+      heroImage: 'https://example.com/hero.png',
+      content: 'Sample content',
+      createdAt: '2024-01-01T00:00:00Z',
+      updatedAt: '2024-01-01T00:00:00Z',
+    } satisfies Post;
+    const validation = validateContentBundle({
+      formatVersion: 1,
+      locale: 'ja',
+      posts: [
+        post,
+        {
+          ...post,
+          id: '550e8400-e29b-41d4-a716-446655440002',
+          status: 'DRAFT',
+          slug: 'draft',
+        },
+      ],
+      pages: [
+        {
+          ...post,
+          id: '550e8400-e29b-41d4-a716-446655440003',
+          type: 'PAGE',
+          slug: 'page',
+          heroImage: undefined,
+        },
+      ],
+      authors: {},
+      media: [
+        {
+          ...bundleMediaItems[0],
+          sourceUrl: 'https://example.com/unused.png',
+        },
+        bundleMediaItems[1],
+        {
+          ...bundleMediaItems[0],
+          id: '550e8400-e29b-41d4-a716-446655440103',
+          sourceFile: undefined,
+          sourceUrl: 'https://example.com/media-by-url.png',
+        },
+      ],
+      affiliates: bundleAffiliateItems,
+    });
+    assert(validation.success);
+
+    const result = sut(validation.bundle);
+
+    assert(result.success);
+    expect(result.images).toEqual([
+      {
+        id: '550e8400-e29b-41d4-a716-446655440001',
+        sourceUrl: 'https://example.com/hero.png',
+        item: 'posts/550e8400-e29b-41d4-a716-446655440001',
+        field: 'heroImage',
+      },
+      {
+        id: '550e8400-e29b-41d4-a716-446655440003',
+        sourceUrl: null,
+        item: 'pages/550e8400-e29b-41d4-a716-446655440003',
+        field: 'heroImage',
+      },
+      {
+        id: '550e8400-e29b-41d4-a716-446655440101',
+        sourceUrl: 'https://example.com/image.png',
+        item: 'media/550e8400-e29b-41d4-a716-446655440101',
+        field: 'sourceFile',
+      },
+      {
+        id: '550e8400-e29b-41d4-a716-446655440103',
+        sourceUrl: 'https://example.com/media-by-url.png',
+        item: 'media/550e8400-e29b-41d4-a716-446655440103',
+        field: 'sourceUrl',
+      },
+      {
+        id: '550e8400-e29b-41d4-a716-446655440202',
+        sourceUrl: 'https://example.com/banner.png',
+        item: 'affiliates/550e8400-e29b-41d4-a716-446655440202',
+        field: 'image.src',
+      },
+      {
+        id: '550e8400-e29b-41d4-a716-446655440203',
+        sourceUrl: 'https://example.com/product.png',
+        item: 'affiliates/550e8400-e29b-41d4-a716-446655440203',
+        field: 'image.src',
+      },
+    ]);
+  });
+
   it('reports domain violations from posts, media and affiliates together', () => {
     const sut = mapContentBundle;
     const validation = validateContentBundle({
