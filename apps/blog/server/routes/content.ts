@@ -5,8 +5,8 @@ import {
   validateContentBundle,
 } from 'content-schema';
 import type { Context } from 'hono';
-import { createImportPostsFromBundleUseCase } from '../../infrastructure/di';
-import { contentBundleToPosts } from '../../modules/post/adapters/input/content-bundle';
+import { createImportContentBundleUseCase } from '../../infrastructure/di';
+import { mapContentBundle } from '../../modules/content-import/adapters/input/content-bundle/mapper';
 import { postLogger } from '../../modules/post/adapters/shared';
 import { revalidateBlogPages } from '../lib/revalidation';
 import {
@@ -110,15 +110,14 @@ contentRoutes.openapi(
     const validation = validateContentBundle(input);
     if (!validation.success)
       return invalidContent(c, 'INVALID_BUNDLE', validation.issues);
-    const mapped = contentBundleToPosts(validation.bundle);
+    const mapped = mapContentBundle(validation.bundle);
     if (!mapped.success)
       return invalidContent(c, 'INVALID_BUNDLE', mapped.issues);
-    const result = await createImportPostsFromBundleUseCase().execute({
+    const result = await createImportContentBundleUseCase().execute({
       commitSha: c.req.valid('header')['x-content-commit-sha'],
       formatVersion: validation.bundle.formatVersion,
       locale: validation.bundle.locale,
-      posts: mapped.posts,
-      authors: mapped.authors,
+      ...mapped.content,
     });
     revalidateBlogPages();
     return c.json(result, 200);

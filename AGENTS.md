@@ -44,7 +44,7 @@ selection, engineering trade-offs, writing tone).
 ### Blog App — Clean Architecture
 
 The blog follows Clean Architecture with vertical slicing by domain module. Each module
-(`post`, `contact`, `media`, `affiliate`, `social-feed`) contains three layers:
+(`post`, `contact`, `media`, `affiliate`, `content-import`, `social-feed`) uses the layers it needs:
 
 ```
 modules/<module>/

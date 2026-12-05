@@ -19,6 +19,9 @@ type PostgresClient = ReturnType<typeof postgres>;
 export type DrizzleClient = ReturnType<
   typeof drizzle<typeof schema, PostgresClient>
 >;
+export type DrizzleTransaction = Parameters<
+  Parameters<DrizzleClient['transaction']>[0]
+>[0];
 
 // biome-ignore lint/plugin/noLet: The lazy PostgreSQL client persists across server requests and test resets.
 let postgresClientInstance: PostgresClient | null = null;

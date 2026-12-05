@@ -4,6 +4,7 @@ import {
   authors,
   posts,
 } from '../../../../../../infrastructure/drizzle/schema';
+import { DrizzleContentImportRepository } from '../../../../../content-import/adapters/output/repositories/drizzle/contentImportRepository';
 import { AuthorId, Title } from '../../../../domain';
 import {
   createAuthorRecord,
@@ -14,7 +15,6 @@ import {
   getTestDb,
   truncateAllTables,
 } from '../../../shared/testing/testDatabase';
-import { DrizzleMarkdownPostImportRepository } from './markdownPostImportRepository';
 import { DrizzlePostBatchRepository } from './postBatchRepository';
 
 describe('DrizzlePostBatchRepository', () => {
@@ -184,9 +184,11 @@ describe('DrizzlePostBatchRepository', () => {
 
     it('imports the Japanese Notion row when only the English row is Markdown-owned', async () => {
       const original = createPost();
-      await new DrizzleMarkdownPostImportRepository(getTestDb()).replaceAll({
+      await new DrizzleContentImportRepository(getTestDb()).replaceAll({
         commitSha: 'a'.repeat(40),
         formatVersion: 1,
+        media: [],
+        affiliates: [],
         locale: 'en',
         authors: [],
         posts: [createPost({ title: Title.create('English file title') })],
@@ -216,9 +218,11 @@ describe('DrizzlePostBatchRepository', () => {
     });
 
     it('keeps Markdown-owned posts and skips authors used only by the skipped Notion posts', async () => {
-      await new DrizzleMarkdownPostImportRepository(getTestDb()).replaceAll({
+      await new DrizzleContentImportRepository(getTestDb()).replaceAll({
         commitSha: 'a'.repeat(40),
         formatVersion: 1,
+        media: [],
+        affiliates: [],
         locale: 'ja',
         authors: [],
         posts: [createPost({ title: Title.create('File title') })],

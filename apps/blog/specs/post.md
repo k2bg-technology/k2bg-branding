@@ -19,7 +19,7 @@ In scope:
 - Article and static page metadata.
 - Publication status and lifecycle rules.
 - Public read/query use cases.
-- Synchronization from the external content source.
+- Synchronization from Notion and import of published Markdown bundles.
 - Hero image synchronization.
 
 Out of scope:
@@ -146,6 +146,22 @@ Given image upload or persistence fails
 When hero image synchronization runs  
 Then `SyncError` or the underlying adapter error is surfaced.
 
+### UC8 - Import a Markdown content bundle
+
+`PUT /api/content` validates the bundle before writing. Published articles and
+pages can link to other published bundle items or to ids outside the bundle.
+A link to an unpublished item in the bundle is rejected.
+
+The import uses a transaction-level advisory lock to serialize concurrent
+bundle imports. It commits posts and authors, [media](./media.md),
+[affiliates](./affiliate.md), and the import audit row together. For the imported
+locale, published bundle posts take ownership of matching Notion rows and
+withdrawn Markdown posts become archived. Notion synchronization preserves
+Markdown-owned rows.
+
+The response includes the post upsert and unpublish counts, the ids taken over
+from Notion, and separate upsert and archive counts for media and affiliates.
+
 ## Contracts
 
 | Operation                      | Boundary              | Request                        | Response / Result     | Errors                      |
@@ -157,11 +173,12 @@ Then `SyncError` or the underlying adapter error is surfaced.
 | `FetchAllSlugs`                | use case              | optional order direction       | post id and slug list | adapter errors              |
 | `SyncPostsFromExternal`        | use case / Hono route | no body                        | sync result           | `SyncError`, adapter errors |
 | `SyncHeroImages`               | use case / Hono route | no body                        | sync result           | `SyncError`, adapter errors |
+| `ImportContentBundle`           | use case / Hono route | content bundle, commit SHA     | import counts and takeover ids | validation issues, repository errors |
 
 Permission:
 
 - Public read operations are unauthenticated.
-- Sync routes are protected by the Hono API key middleware.
+- Sync and import routes are protected by the Hono API key middleware.
 
 ## Test Expectations
 
@@ -169,3 +186,4 @@ Permission:
 - Acceptance tests cover fetch, list, category list, search, and sync happy/error paths.
 - Integration tests cover Drizzle repository mapping, query services, pagination, sorting, search filtering, and `MappingError` on invalid persistence data.
 - Route tests cover API key protection and response schema behavior for sync endpoints.
+- Import tests cover takeover, withdrawal, rollback, and serialization across sessions.

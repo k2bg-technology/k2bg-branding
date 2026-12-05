@@ -18,7 +18,7 @@ In scope:
 
 - Media identity, display name, type, source, target URL, dimensions, and image extension.
 - Source priority between uploaded file and external URL.
-- Fetching one media item.
+- Importing Markdown media and fetching media by id.
 - Fetching image sources for downstream processing.
 
 Out of scope:
@@ -42,8 +42,14 @@ Out of scope:
 
 - A media item must have at least one source: `sourceFile` or `sourceUrl`.
 - If both `sourceFile` and `sourceUrl` exist, `sourceFile` is the effective source.
-- `Extension` is meaningful for images only.
-- `Width` and `Height` are pixel dimensions when available from the source.
+- `Extension` describes the source file format when supplied.
+- Bundle media requires positive pixel dimensions. Notion media may omit dimensions.
+- A bundle import stores media in Postgres and archives Markdown media withdrawn
+  from the bundle. An id that returns to the bundle becomes active again.
+- Fetches read Postgres first. An active row supplies the media and an archived
+  row counts as missing. A missing row falls back to Notion.
+- A database failure surfaces as `RepositoryError`. A Notion failure on fallback
+  surfaces as `ExternalSourceError`.
 
 ## Use Cases
 
@@ -86,4 +92,5 @@ Permission:
 
 - Domain-unit tests cover source requirement, file-over-URL priority, value object validation, and equality by id.
 - Acceptance tests cover fetch media success/not found and image source collection.
-- Adapter tests cover external source mapping and `MappingError` for missing or unknown media data.
+- Adapter tests cover source mapping, database round trips, and the active,
+  archived, missing, and error cases for fallback.

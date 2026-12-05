@@ -55,8 +55,8 @@ bundle type is `ContentBundle`.
 
 Every object is strict: unknown keys are rejected, including nested image and
 author objects. All listed fields are required unless marked optional. IDs use
-lowercase canonical UUID text:
-`^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$`. Every URL field
+lowercase canonical UUID text with version 4, 7, or 8 and variant `[89ab]`:
+`^[0-9a-f]{8}-[0-9a-f]{4}-[478][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$`. Every URL field
 accepts only `https:` URLs.
 
 ### Top-level fields
@@ -148,6 +148,12 @@ mismatches are rejected. Directive text inside code (fenced, indented, or inline
 not an embed and is ignored.
 
 ### Cross-reference rules
+
+Markdown links and link definitions in published posts and pages may point to
+`/blog/<id>` or `/blog/<id>/<slug>`. If the ID belongs to a post or page in the
+bundle, that post or page must be published. Matching is case-insensitive and
+includes links with a query or fragment. The check skips absolute URLs, raw
+HTML, and IDs outside the bundle.
 
 - IDs are unique across posts, pages, media, affiliates, and all author IDs.
 - Slugs are unique across posts and pages together.

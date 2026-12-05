@@ -5,8 +5,11 @@ import { unified } from 'unified';
 import { visit } from 'unist-util-visit';
 import type { z } from 'zod';
 
-import { AffiliateType, EmbedType, MediaType } from './enums';
+import { AffiliateType, EmbedType, MediaType, PostStatus } from './enums';
 import type { ContentBundle } from './schemas';
+import { UUID_PATTERN } from './uuid';
+
+const blogLink = new RegExp(`^/blog/(${UUID_PATTERN})(?:[/?#]|$)`, 'i');
 
 const embedTargets = {
   [EmbedType.AFFILIATE_PRODUCT]: {
@@ -66,6 +69,11 @@ export function validateCrossReferences(
   );
   const media = new Map(bundle.media.map((item) => [item.id, item]));
   const slugs = new Set<string>();
+  const unpublishedIds = new Set(
+    [...bundle.posts, ...bundle.pages]
+      .filter((post) => post.status !== PostStatus.PUBLISHED)
+      .map((post) => post.id)
+  );
 
   for (const collection of ['posts', 'pages'] as const) {
     bundle[collection].forEach((post, index) => {
@@ -88,7 +96,20 @@ export function validateCrossReferences(
         );
       }
 
-      visit(markdownParser.parse(post.content), 'leafDirective', (node) => {
+      const markdown = markdownParser.parse(post.content);
+      if (post.status === PostStatus.PUBLISHED) {
+        visit(markdown, ['link', 'definition'] as const, (node) => {
+          const id = blogLink.exec(node.url)?.[1]?.toLowerCase();
+          if (id && unpublishedIds.has(id)) {
+            report(
+              [...path, 'content'],
+              `Link points to unpublished content "${id}"`
+            );
+          }
+        });
+      }
+
+      visit(markdown, 'leafDirective', (node) => {
         if (node.name !== 'embed') return;
 
         const { id, type } = node.attributes ?? {};
