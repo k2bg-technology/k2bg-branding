@@ -6,7 +6,7 @@
   },
   "deploy": {
     "install": "pnpm install --frozen-lockfile",
-    "build": "pnpm --filter \"blog^...\" run build && pnpm dlx @aws-amplifygen3/adapter-nextjs",
+    "build": "pnpm --filter \"blog^...\" run build && pnpm dlx @aws-amplifygen3/adapter-nextjs@1.1.0",
     "output_directory": ".amplify",
     "root_directory": "apps/blog"
   }
