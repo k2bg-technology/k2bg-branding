@@ -15,7 +15,7 @@ vi.mock('logger', () => ({
 const mockRevalidatePath = vi.mocked(revalidatePath);
 
 describe('revalidateBlogPages', () => {
-  it('revalidates every blog page path', () => {
+  it('revalidates every blog page path and the feed', () => {
     mockRevalidatePath.mockClear();
 
     revalidateBlogPages();
@@ -25,6 +25,7 @@ describe('revalidateBlogPages', () => {
       ['/blog/[id]/[slug]', 'page'],
       ['/category/[category]', 'page'],
       ['/concept', 'page'],
+      ['/feed.xml'],
     ]);
   });
 

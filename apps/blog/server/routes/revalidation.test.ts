@@ -50,6 +50,7 @@ describe('revalidationRoutes', () => {
         ['/blog/[id]/[slug]', 'page'],
         ['/category/[category]', 'page'],
         ['/concept', 'page'],
+        ['/feed.xml'],
       ]);
     });
 
