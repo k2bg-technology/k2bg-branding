@@ -433,26 +433,21 @@ Existing single-source databases need no ID or content migration.
 
 ## Deployment
 
-The blog is hosted on **AWS Amplify Hosting** (`WEB_COMPUTE`, Next.js SSR).
+The blog is hosted on **AWS Amplify** (`aws amplifygen3`, Next.js SSR).
 
-- **Build spec**: the root [`amplify.yml`](/amplify.yml) is the source of truth — a committed
-  `amplify.yml` overrides the console's build settings, so build-spec changes go through PR
-  review. Its `appRoot: apps/blog` must match the Amplify console environment variable
-  `AMPLIFY_MONOREPO_APP_ROOT=apps/blog` (required for monorepo specs).
+- **Build settings**: [`amplify.jsonc`](/apps/blog/amplify.jsonc) is the source of truth, so
+  build changes go through PR review. Amplify builds the uploaded source with it.
 - **Deploys**: the [Deploy Blog workflow](/.github/workflows/deploy-blog.yml) runs on every
-  push to `main` (and on `workflow_dispatch`). It assumes the `k2bg-blog-amplify-deploy` IAM
-  role via GitHub OIDC (ARN in the `AWS_DEPLOY_ROLE_ARN` repository secret; assumable only
-  from this repository's `main` ref), starts an Amplify `RELEASE` job, and polls until the
-  build finishes — the deploy result is visible as a GitHub check on `main`. Amplify's own
-  auto-build is disabled, so the workflow is the only deploy trigger. If the CI-driven path
-  is unavailable, re-enable auto-build for `main` in the Amplify console to restore
-  push-triggered deploys.
-- **PR previews**: web previews cannot be enabled while the repository is public, because
-  `WEB_COMPUTE` apps require an IAM service role (AWS restriction). UI changes are verified
-  locally and via Chromatic.
-- **Ownership split**: the Amplify console owns app creation, environment variables, service
-  roles, and the auto-build/preview toggles; the repository owns `amplify.yml`, the deploy
-  workflow, and this documentation.
+  push to `main` (and on `workflow_dispatch`) and deploys to the `production` environment. It
+  assumes the `k2bg-blog-amplify-deploy` IAM role via GitHub OIDC (ARN in the
+  `AWS_DEPLOY_ROLE_ARN` repository secret; assumable only from this repository's `main` ref).
+  After the deploy it requests `/blog`, deploys once more when the page does not respond, and
+  fails when it still does not — the result is visible as a GitHub check on `main`.
+- **Amplify's Git triggers**: deploy-on-push and pull request previews are disabled, so the
+  workflow is the only automatic deploy. UI changes are verified locally and via Chromatic.
+- **Ownership split**: the Amplify app owns environment variables, service roles, and the
+  deploy triggers; the repository owns `amplify.jsonc`, the deploy workflow, and this
+  documentation.
 
 ## Project Structure
 
