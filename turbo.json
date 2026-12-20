@@ -35,6 +35,7 @@
         "PORTFOLIO_SITE_BASE_URL",
         "API_KEY",
         "DATABASE_URL",
+        "DATABASE_PROVIDER",
         "INSTAGRAM_GRAPH_API_BASE_URL",
         "INSTAGRAM_USER_ID",
         "BETTER_AUTH_SECRET",

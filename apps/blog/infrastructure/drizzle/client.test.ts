@@ -16,6 +16,19 @@ vi.mock('drizzle-orm/postgres-js', () => ({
   drizzle: vi.fn((client: unknown) => ({ __client: client })),
 }));
 
+const { credentialsMock, logErrorMock } = vi.hoisted(() => ({
+  credentialsMock: vi.fn(),
+  logErrorMock: vi.fn(),
+}));
+
+vi.mock('@aws-amplifygen3/db-js', () => ({
+  createDatabaseConnector: () => ({ credentials: credentialsMock }),
+}));
+
+vi.mock('logger', () => ({
+  logger: { child: () => ({ error: logErrorMock }) },
+}));
+
 const originalDatabaseUrl = process.env.DATABASE_URL;
 
 describe('drizzle/client', () => {
@@ -23,11 +36,17 @@ describe('drizzle/client', () => {
     await resetDrizzleClient();
     postgresMock.mockClear();
     endMock.mockClear();
+    logErrorMock.mockClear();
+    credentialsMock.mockResolvedValue({
+      user: 'amplify_admin',
+      password: 'minted-token',
+    });
     process.env.DATABASE_URL = 'postgres://test-user@localhost:5432/test-db';
   });
 
   afterEach(async () => {
     await resetDrizzleClient();
+    vi.unstubAllEnvs();
     if (originalDatabaseUrl === undefined) {
       delete process.env.DATABASE_URL;
     } else {
@@ -89,6 +108,59 @@ describe('drizzle/client', () => {
         'DATABASE_URL environment variable is required'
       );
     });
+  });
+
+  describe('when DATABASE_PROVIDER is amplify', () => {
+    it('connects to the Amplify relay with the minted token instead of DATABASE_URL', async () => {
+      vi.stubEnv('DATABASE_PROVIDER', 'amplify');
+      vi.stubEnv('AMPLIFY_DATABASE_HOST', 'relay.example.com');
+      vi.stubEnv('AMPLIFY_DATABASE_PORT', '5432');
+      vi.stubEnv('AMPLIFY_DATABASE_NAME', 'branch_db');
+
+      createDrizzleClient();
+
+      const [options] = postgresMock.mock.calls[0] as [
+        { password: () => Promise<string> },
+      ];
+      expect(options).toMatchObject({
+        host: 'relay.example.com',
+        port: 5432,
+        database: 'branch_db',
+        username: 'amplify_admin',
+        ssl: 'verify-full',
+        max: 1,
+      });
+      await expect(options.password()).resolves.toBe('minted-token');
+    });
+
+    it('logs and rethrows a failed credentials request', async () => {
+      vi.stubEnv('DATABASE_PROVIDER', 'amplify');
+      vi.stubEnv('AMPLIFY_DATABASE_HOST', 'relay.example.com');
+      vi.stubEnv('AMPLIFY_DATABASE_PORT', '5432');
+      vi.stubEnv('AMPLIFY_DATABASE_NAME', 'branch_db');
+      const signInError = new Error('Sign-In CreateOAuth2TokenWithIAM failed');
+      credentialsMock.mockRejectedValue(signInError);
+      createDrizzleClient();
+      const [options] = postgresMock.mock.calls[0] as [
+        { password: () => Promise<string> },
+      ];
+
+      const passwordRequest = options.password();
+
+      await expect(passwordRequest).rejects.toBe(signInError);
+      expect(logErrorMock).toHaveBeenCalledWith(
+        { err: signInError },
+        expect.any(String)
+      );
+    });
+  });
+
+  it('throws when DATABASE_PROVIDER names an unknown provider', () => {
+    vi.stubEnv('DATABASE_PROVIDER', 'supabase');
+
+    expect(() => createDrizzleClient()).toThrow(
+      'Unknown DATABASE_PROVIDER "supabase"'
+    );
   });
 
   describe('resetDrizzleClient', () => {

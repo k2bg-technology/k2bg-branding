@@ -1,4 +1,6 @@
+import { createDatabaseConnector } from '@aws-amplifygen3/db-js';
 import { drizzle } from 'drizzle-orm/postgres-js';
+import { logger } from 'logger';
 import postgres from 'postgres';
 import * as schema from './schema';
 
@@ -28,17 +30,65 @@ let postgresClientInstance: PostgresClient | null = null;
 // biome-ignore lint/plugin/noLet: The lazy Drizzle client persists across server requests and test resets.
 let drizzleClientInstance: DrizzleClient | null = null;
 
-function createPostgresClient() {
-  const databaseUrl = process.env.DATABASE_URL;
-  if (!databaseUrl) {
-    // Fail fast: an empty connection string makes `postgres` silently fall back
-    // to libpq defaults (local socket / current OS user), which can mask a
-    // misconfigured Lambda secret by connecting to the wrong database.
+const databaseLogger = logger.child({ module: 'database' });
+
+// The relay login for every backend branch. postgres.js needs the user name up
+// front, while the connector reports it only with the asynchronously minted token.
+const AMPLIFY_DATABASE_USER = 'amplify_admin';
+
+// Fail fast: an empty value makes `postgres` silently fall back to libpq
+// defaults (local socket / current OS user), which can mask a misconfigured
+// secret by connecting to the wrong database.
+function readRequiredEnv(name: string): string {
+  const value = process.env[name];
+  if (!value) {
     throw new Error(
-      'DATABASE_URL environment variable is required to initialise the Drizzle client'
+      `${name} environment variable is required to initialise the Drizzle client`
     );
   }
-  return postgres(databaseUrl, LAMBDA_SAFE_OPTIONS);
+  return value;
+}
+
+function createPostgresClient() {
+  const databaseProvider = process.env.DATABASE_PROVIDER;
+  // Amplify sets the relay variables in every environment once the app has a
+  // backend, so only an explicit opt-in leaves DATABASE_URL.
+  if (databaseProvider === 'amplify') {
+    const connector = createDatabaseConnector();
+    return postgres({
+      host: readRequiredEnv('AMPLIFY_DATABASE_HOST'),
+      port: Number(readRequiredEnv('AMPLIFY_DATABASE_PORT')),
+      database: readRequiredEnv('AMPLIFY_DATABASE_NAME'),
+      username: AMPLIFY_DATABASE_USER,
+      // postgres.js drops a rejection from this callback and reports only a
+      // connect timeout, so the cause is logged before it is rethrown.
+      password: async () => {
+        try {
+          const credentials = await connector.credentials();
+          if (credentials.user !== AMPLIFY_DATABASE_USER) {
+            throw new Error(
+              `The Amplify database expects the user "${credentials.user}", not "${AMPLIFY_DATABASE_USER}"`
+            );
+          }
+          return credentials.password;
+        } catch (error) {
+          databaseLogger.error(
+            { err: error },
+            'Amplify database credentials request failed'
+          );
+          throw error;
+        }
+      },
+      ssl: 'verify-full',
+      ...LAMBDA_SAFE_OPTIONS,
+    });
+  }
+  if (databaseProvider) {
+    throw new Error(
+      `Unknown DATABASE_PROVIDER "${databaseProvider}"; use "amplify" or leave it unset`
+    );
+  }
+  return postgres(readRequiredEnv('DATABASE_URL'), LAMBDA_SAFE_OPTIONS);
 }
 
 /**
