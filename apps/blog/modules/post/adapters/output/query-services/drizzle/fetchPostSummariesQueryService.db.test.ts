@@ -53,6 +53,7 @@ describe('DrizzleFetchPostSummariesQueryService', () => {
     const sut = new DrizzleFetchPostSummariesQueryService(db);
 
     const result = await sut.fetchPostSummaries({
+      locale: 'ja',
       page: 1,
       pageSize: 10,
       orderBy: 'desc',
@@ -89,6 +90,7 @@ describe('DrizzleFetchPostSummariesQueryService', () => {
     const sut = new DrizzleFetchPostSummariesQueryService(db);
 
     const result = await sut.fetchPostSummaries({
+      locale: 'ja',
       page: 1,
       pageSize: 10,
       orderBy: 'desc',
@@ -117,6 +119,7 @@ describe('DrizzleFetchPostSummariesQueryService', () => {
     const sut = new DrizzleFetchPostSummariesQueryService(db);
 
     const result = await sut.fetchPostSummaries({
+      locale: 'ja',
       page: 1,
       pageSize: 10,
       orderBy: 'desc',
@@ -144,16 +147,19 @@ describe('DrizzleFetchPostSummariesQueryService', () => {
     const sut = new DrizzleFetchPostSummariesQueryService(db);
 
     const ascPage1 = await sut.fetchPostSummaries({
+      locale: 'ja',
       page: 1,
       pageSize: 2,
       orderBy: 'asc',
     });
     const ascPage2 = await sut.fetchPostSummaries({
+      locale: 'ja',
       page: 2,
       pageSize: 2,
       orderBy: 'asc',
     });
     const descPage1 = await sut.fetchPostSummaries({
+      locale: 'ja',
       page: 1,
       pageSize: 2,
       orderBy: 'desc',
@@ -185,11 +191,13 @@ describe('DrizzleFetchPostSummariesQueryService', () => {
     const sut = new DrizzleFetchPostSummariesQueryService(db);
 
     const page1 = await sut.fetchPostSummaries({
+      locale: 'ja',
       page: 1,
       pageSize: 2,
       orderBy: 'desc',
     });
     const page2 = await sut.fetchPostSummaries({
+      locale: 'ja',
       page: 2,
       pageSize: 2,
       orderBy: 'desc',
@@ -211,6 +219,7 @@ describe('DrizzleFetchPostSummariesQueryService', () => {
     const sut = new DrizzleFetchPostSummariesQueryService(getTestDb());
 
     const result = await sut.fetchPostSummaries({
+      locale: 'ja',
       page: 1,
       pageSize: 10,
       orderBy: 'desc',

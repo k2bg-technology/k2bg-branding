@@ -24,7 +24,13 @@ export class DrizzleFetchAllSlugsQueryService
           revisionDate: posts.revisionDate,
         })
         .from(posts)
-        .where(and(eq(posts.type, 'ARTICLE'), eq(posts.status, 'PUBLISHED')))
+        .where(
+          and(
+            eq(posts.locale, params.locale),
+            eq(posts.type, 'ARTICLE'),
+            eq(posts.status, 'PUBLISHED')
+          )
+        )
         .orderBy(direction(posts.releaseDate));
 
       return rows.map((row) => ({

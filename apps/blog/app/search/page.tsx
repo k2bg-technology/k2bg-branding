@@ -9,6 +9,7 @@ import { ScrollToTopButton } from '../../components/scroll-to-top-button/ScrollT
 import { createSearchPostSummariesUseCase } from '../../infrastructure/di';
 import { postLogger } from '../../modules/post/adapters/shared/logger';
 import { UseCaseError } from '../../modules/post/use-cases/shared';
+import { DEFAULT_LOCALE } from '../../modules/shared/locale';
 
 const PAGE_SIZE = 6;
 
@@ -33,6 +34,7 @@ export default async function Page({ searchParams }: PageProps<'/search'>) {
   async function fetchArticles() {
     try {
       return await searchPostSummaries.execute({
+        locale: DEFAULT_LOCALE,
         query: z.string().parse(query),
         page: currentPage,
         pageSize: PAGE_SIZE,

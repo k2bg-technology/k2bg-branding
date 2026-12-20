@@ -1,3 +1,4 @@
+import type { Locale } from '../../../shared/locale';
 import type { Category } from '../../domain';
 
 export interface PaginationInput {
@@ -32,6 +33,12 @@ export interface PostOutput {
   createdAt: Date;
   updatedAt: Date;
   deletedAt: Date | null;
+}
+
+export interface PostTranslationOutput {
+  locale: Locale;
+  /** `<post id>/<slug>`, the same form as `PostOutput.slug`. */
+  slug: string;
 }
 
 export interface PostSummaryOutput {

@@ -15,7 +15,8 @@ The glossary does not replace code. It fixes the meaning of business terms so th
 
 | Term                    | Definition                                                              | Code identifier                    |
 | ----------------------- | ----------------------------------------------------------------------- | ---------------------------------- |
-| Identifier              | UUID-based entity identifier unless explicitly documented otherwise     | `PostId`, `MediaId`, `AffiliateId` |
+| Identifier              | UUID-based entity identifier unless explicitly documented otherwise; a post row is identified by `PostId` together with `Locale` | `PostId`, `MediaId`, `AffiliateId` |
+| Locale                  | Language of one version of a post: `ja` (default) or `en`               | `Locale`, `DEFAULT_LOCALE`         |
 | Image Source            | Pair of an entity id and image URL used for image sync / CDN processing | `ImageSource`                      |
 | Fetch All Image Sources | Collect image sources for downstream processing                         | `FetchAllImageSources`             |
 

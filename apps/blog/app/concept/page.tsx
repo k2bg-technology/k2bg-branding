@@ -9,6 +9,7 @@ import {
   createFetchPostUseCase,
   getDefaultOgImageUrl,
 } from '../../infrastructure/di';
+import { DEFAULT_LOCALE } from '../../modules/shared/locale';
 import { BLOG_SITE_NAME } from '../siteMetadata';
 
 const CONCEPT_PAGE_ID = process.env.NOTION_CONCEPT_PAGE_ID ?? '';
@@ -42,7 +43,10 @@ export const metadata: Metadata = {
 
 export default async function Page() {
   const fetchPost = createFetchPostUseCase();
-  const { post: article } = await fetchPost.execute({ id: CONCEPT_PAGE_ID });
+  const { post: article } = await fetchPost.execute({
+    id: CONCEPT_PAGE_ID,
+    locale: DEFAULT_LOCALE,
+  });
 
   return (
     <PageLayout

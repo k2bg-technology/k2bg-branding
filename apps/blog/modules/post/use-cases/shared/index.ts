@@ -14,6 +14,7 @@ export type {
   PaginationInput,
   PostOutput,
   PostSummaryOutput,
+  PostTranslationOutput,
   SlugOutput,
   SortOrder,
 } from './types';

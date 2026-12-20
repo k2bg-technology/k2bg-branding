@@ -33,6 +33,7 @@ export function contentBundleToPosts(
       posts.push(
         Post.reconstitute({
           id: PostId.create(item.id),
+          locale: bundle.locale,
           title: Title.create(item.title),
           content: Content.create(item.content),
           type: item.type,

@@ -1,3 +1,4 @@
+import type { Locale } from '../../../../shared/locale';
 import {
   InvalidPaginationError,
   type PaginatedResult,
@@ -7,6 +8,7 @@ import {
 import type { FetchPostSummariesQueryService } from './queryService';
 
 export interface FetchPostSummariesInput {
+  locale: Locale;
   page?: number;
   pageSize?: number;
   orderBy?: SortOrder;
@@ -22,7 +24,7 @@ export class FetchPostSummaries {
   constructor(private readonly queryService: FetchPostSummariesQueryService) {}
 
   async execute(
-    input: FetchPostSummariesInput = {}
+    input: FetchPostSummariesInput
   ): Promise<FetchPostSummariesOutput> {
     const page = input.page ?? DEFAULT_PAGE;
     const pageSize = input.pageSize ?? DEFAULT_PAGE_SIZE;
@@ -31,6 +33,7 @@ export class FetchPostSummaries {
     this.validatePagination(page, pageSize);
 
     const { posts, totalCount } = await this.queryService.fetchPostSummaries({
+      locale: input.locale,
       page,
       pageSize,
       orderBy,

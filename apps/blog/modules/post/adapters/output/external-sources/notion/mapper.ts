@@ -12,6 +12,7 @@ import {
   getTitle,
 } from '../../../../../../infrastructure/notion';
 import type { ImageSourceRecord } from '../../../../../shared/externalImageSource';
+import { Locale } from '../../../../../shared/locale';
 import {
   AuthorId,
   Category,
@@ -63,6 +64,7 @@ export function notionPageToPost(
 
     const postProps: PostProps = {
       id: PostId.create(page.id),
+      locale: Locale.JA,
       title: Title.create(title || 'Untitled'),
       content: Content.create(content || ' '),
       type: mapPostType(type),

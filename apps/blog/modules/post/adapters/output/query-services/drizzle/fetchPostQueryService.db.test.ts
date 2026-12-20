@@ -3,7 +3,7 @@ import {
   authors,
   posts,
 } from '../../../../../../infrastructure/drizzle/schema';
-import { PostId } from '../../../../domain';
+import { PostId, PostStatus, Slug } from '../../../../domain';
 import { createPost } from '../../../../use-cases/shared/testing/factories';
 import {
   createDrizzleAuthorRow,
@@ -49,7 +49,7 @@ describe('DrizzleFetchPostQueryService', () => {
     const { postUuid, authorUuid } = await seedAuthorAndPost();
     const sut = new DrizzleFetchPostQueryService(getTestDb());
 
-    const result = await sut.fetchPost(PostId.create(postUuid));
+    const result = await sut.fetchPost(PostId.create(postUuid), 'ja');
 
     expect(result).not.toBeNull();
     expect(result?.post.id.getValue()).toBe(postUuid);
@@ -64,7 +64,8 @@ describe('DrizzleFetchPostQueryService', () => {
     const sut = new DrizzleFetchPostQueryService(getTestDb());
 
     const result = await sut.fetchPost(
-      PostId.create('00000000-0000-4000-a000-000000000003')
+      PostId.create('00000000-0000-4000-a000-000000000003'),
+      'ja'
     );
 
     expect(result).toBeNull();
@@ -78,8 +79,59 @@ describe('DrizzleFetchPostQueryService', () => {
     });
     const sut = new DrizzleFetchPostQueryService(getTestDb());
 
-    const result = await sut.fetchPost(PostId.create(postUuid));
+    const result = await sut.fetchPost(PostId.create(postUuid), 'ja');
 
     expect(result?.author?.avatarUrl).toBeNull();
+  });
+
+  it("returns the requested locale's post and the other published locale as a translation", async () => {
+    const { postUuid } = await seedAuthorAndPost();
+    await getTestDb()
+      .insert(posts)
+      .values(
+        toPersistence(
+          createPost({ locale: 'en', slug: Slug.create('english-slug') })
+        )
+      );
+    const sut = new DrizzleFetchPostQueryService(getTestDb());
+
+    const result = await sut.fetchPost(PostId.create(postUuid), 'ja');
+
+    expect(result?.post.locale).toBe('ja');
+    expect(result?.post.slug.getValue()).toBe('test-post');
+    expect(result?.translations).toEqual([
+      { locale: 'en', slug: 'english-slug' },
+    ]);
+  });
+
+  it('returns null when the post is published only in another locale', async () => {
+    const { postUuid } = await seedAuthorAndPost({
+      postOverrides: { locale: 'en', slug: Slug.create('english-slug') },
+    });
+    const sut = new DrizzleFetchPostQueryService(getTestDb());
+
+    const result = await sut.fetchPost(PostId.create(postUuid), 'ja');
+
+    expect(result).toBeNull();
+  });
+
+  it('leaves an unpublished locale out of translations', async () => {
+    const { postUuid } = await seedAuthorAndPost();
+    await getTestDb()
+      .insert(posts)
+      .values(
+        toPersistence(
+          createPost({
+            locale: 'en',
+            slug: Slug.create('english-slug'),
+            status: PostStatus.ARCHIVED,
+          })
+        )
+      );
+    const sut = new DrizzleFetchPostQueryService(getTestDb());
+
+    const result = await sut.fetchPost(PostId.create(postUuid), 'ja');
+
+    expect(result?.translations).toEqual([]);
   });
 });

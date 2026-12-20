@@ -24,6 +24,7 @@ export class DrizzleFetchPostSummariesQueryService
     const offset = (page - 1) * pageSize;
     const direction = orderBy === 'asc' ? asc : desc;
     const whereClause = and(
+      eq(posts.locale, params.locale),
       eq(posts.type, 'ARTICLE'),
       eq(posts.status, 'PUBLISHED')
     );

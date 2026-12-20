@@ -46,6 +46,7 @@ export {
   PostNotFoundError,
   type PostOutput,
   type PostSummaryOutput,
+  type PostTranslationOutput,
   type SlugOutput,
   type SortOrder,
   SyncError,

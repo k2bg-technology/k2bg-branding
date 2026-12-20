@@ -1,6 +1,7 @@
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { DrizzleClient } from '../../../../../../infrastructure/drizzle/client';
 import { posts } from '../../../../../../infrastructure/drizzle/schema';
+import type { Locale } from '../../../../../shared/locale';
 import type { Post, PostId, PostRepository } from '../../../../domain';
 import { RepositoryError } from '../../../shared';
 import { toDomain, toPersistence } from './mapper';
@@ -8,10 +9,10 @@ import { toDomain, toPersistence } from './mapper';
 export class DrizzlePostRepository implements PostRepository {
   constructor(private readonly db: DrizzleClient) {}
 
-  async findById(id: PostId): Promise<Post | null> {
+  async findById(id: PostId, locale: Locale): Promise<Post | null> {
     try {
       const row = await this.db.query.posts.findFirst({
-        where: eq(posts.uuid, id.getValue()),
+        where: and(eq(posts.uuid, id.getValue()), eq(posts.locale, locale)),
         with: { author: true },
       });
 
@@ -60,9 +61,11 @@ export class DrizzlePostRepository implements PostRepository {
     }
   }
 
-  async delete(id: PostId): Promise<void> {
+  async delete(id: PostId, locale: Locale): Promise<void> {
     try {
-      await this.db.delete(posts).where(eq(posts.uuid, id.getValue()));
+      await this.db
+        .delete(posts)
+        .where(and(eq(posts.uuid, id.getValue()), eq(posts.locale, locale)));
     } catch (error) {
       throw new RepositoryError(
         `Failed to delete post: ${id.getValue()}`,

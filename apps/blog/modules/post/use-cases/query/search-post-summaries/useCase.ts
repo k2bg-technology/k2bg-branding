@@ -1,3 +1,4 @@
+import type { Locale } from '../../../../shared/locale';
 import {
   InvalidPaginationError,
   InvalidSearchQueryError,
@@ -8,6 +9,7 @@ import {
 import type { SearchPostSummariesQueryService } from './queryService';
 
 export interface SearchPostSummariesInput {
+  locale: Locale;
   query: string;
   page?: number;
   pageSize?: number;
@@ -28,7 +30,7 @@ export class SearchPostSummaries {
   async execute(
     input: SearchPostSummariesInput
   ): Promise<SearchPostSummariesOutput> {
-    const { query } = input;
+    const { locale, query } = input;
     const page = input.page ?? DEFAULT_PAGE;
     const pageSize = input.pageSize ?? DEFAULT_PAGE_SIZE;
     const orderBy = input.orderBy ?? DEFAULT_ORDER;
@@ -37,6 +39,7 @@ export class SearchPostSummaries {
     this.validatePagination(page, pageSize);
 
     const { posts, totalCount } = await this.queryService.searchPostSummaries({
+      locale,
       query: query.trim(),
       page,
       pageSize,

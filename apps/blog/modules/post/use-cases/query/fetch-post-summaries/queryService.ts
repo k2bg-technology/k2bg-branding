@@ -1,6 +1,8 @@
+import type { Locale } from '../../../../shared/locale';
 import type { PostSummaryOutput, SortOrder } from '../../shared';
 
 export interface FetchPostSummariesParams {
+  locale: Locale;
   page: number;
   pageSize: number;
   orderBy: SortOrder;

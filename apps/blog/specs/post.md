@@ -38,9 +38,14 @@ Out of scope:
 | Post Status | Publication lifecycle state                   | `PostStatus`                |
 | Author      | Byline / content metadata, not an auth user   | `AuthorId` / `Author` table |
 | Slug        | URL-friendly post identifier                  | `Slug`                      |
+| Locale      | Language of one version of a post: `ja` (default) or `en` | `Locale`, `DEFAULT_LOCALE` |
+| Translation | A published version of the same post id in another locale | `PostTranslationOutput` |
 
 ## Rules
 
+- A post is identified by its id and locale. The same id in another locale is a translation of the post.
+- Every read and every repository operation names a locale and sees only that locale's rows.
+- Notion synchronization writes `ja` only.
 - A post has exactly one status: `IDEA`, `DRAFT`, `PREVIEW`, `PUBLISHED`, or `ARCHIVED`.
 - A post cannot be published when its release date is in the future.
 - A published post cannot be published again.
@@ -79,11 +84,15 @@ id (`AuthorId`); the post never holds an `Author` object. See
 
 ### UC1 - Fetch a post
 
-Given a public visitor requests a post by id  
-When the post exists and is visible for the route  
-Then the post with author details is returned.
+Given a public visitor requests a post by id and locale  
+When the post exists in that locale and is visible for the route  
+Then the post with author details is returned, together with the locale and slug of each other published locale of the same id.
 
-The URL route contains both id and slug, but `FetchPost` currently accepts and validates only the post id.
+Given the post is published only in another locale  
+When the post is fetched  
+Then `PostNotFoundError` is returned by the use case boundary.
+
+The URL route contains both id and slug, but `FetchPost` currently validates only the post id; the locale is a typed input.
 The slug is path/canonical metadata and is not validated by this use case yet.
 
 Given the requested post does not exist  
@@ -93,8 +102,8 @@ Then `PostNotFoundError` is returned by the use case boundary.
 ### UC2 - Fetch post summaries
 
 Given public visitors open a listing page  
-When summaries are fetched with pagination  
-Then article summaries are returned sorted by `releaseDate` in the requested direction (`asc` / `desc`), with `uuid` as a stable tiebreaker.
+When summaries are fetched for a locale with pagination  
+Then article summaries of that locale only are returned sorted by `releaseDate` in the requested direction (`asc` / `desc`), with `uuid` as a stable tiebreaker.
 
 Given an invalid page or page size is supplied  
 When summaries are fetched  
@@ -103,8 +112,8 @@ Then `InvalidPaginationError` is returned.
 ### UC3 - Fetch post summaries by category
 
 Given public visitors open a category listing page  
-When summaries are fetched for a category with pagination  
-Then matching article summaries are returned sorted by `releaseDate` in the requested direction.
+When summaries are fetched for a locale and a category with pagination  
+Then matching article summaries of that locale only are returned sorted by `releaseDate` in the requested direction.
 
 Given an invalid page or page size is supplied  
 When summaries are fetched by category  
@@ -113,8 +122,8 @@ Then `InvalidPaginationError` is returned.
 ### UC4 - Search post summaries
 
 Given public visitors submit a search query  
-When matching published article summaries exist  
-Then matching summaries are returned.
+When matching published article summaries exist in the requested locale  
+Then matching summaries of that locale only are returned.
 
 Given the search query is empty or invalid  
 When the search runs  
@@ -123,8 +132,8 @@ Then `InvalidSearchQueryError` is returned.
 ### UC5 - Fetch all slugs
 
 Given a caller needs every post slug (for example, static path generation)  
-When all slugs are fetched  
-Then each post id and slug is returned, sorted by `releaseDate` in the requested direction (default `desc`).
+When all slugs are fetched for a locale  
+Then each post id and slug of that locale is returned, sorted by `releaseDate` in the requested direction (default `desc`).
 
 ### UC6 - Synchronize posts from external source
 
@@ -193,11 +202,11 @@ lock contention. The caller retries either `503` after the `Retry-After` interva
 
 | Operation                      | Boundary              | Request                        | Response / Result     | Errors                      |
 | ------------------------------ | --------------------- | ------------------------------ | --------------------- | --------------------------- |
-| `FetchPost`                    | use case / route      | post id                        | post DTO with author  | `PostNotFoundError`         |
-| `FetchPostSummaries`           | use case              | pagination params              | paginated summary DTO | `InvalidPaginationError`    |
-| `FetchPostSummariesByCategory` | use case              | category and pagination params | paginated summary DTO | `InvalidPaginationError`    |
-| `SearchPostSummaries`          | use case              | query and pagination params    | paginated summary DTO | `InvalidSearchQueryError`   |
-| `FetchAllSlugs`                | use case              | optional order direction       | post id and slug list | adapter errors              |
+| `FetchPost`                    | use case / route      | post id, locale                | post DTO with author, translations | `PostNotFoundError` |
+| `FetchPostSummaries`           | use case              | locale and pagination params   | paginated summary DTO | `InvalidPaginationError`    |
+| `FetchPostSummariesByCategory` | use case              | locale, category and pagination params | paginated summary DTO | `InvalidPaginationError` |
+| `SearchPostSummaries`          | use case              | locale, query and pagination params | paginated summary DTO | `InvalidSearchQueryError` |
+| `FetchAllSlugs`                | use case              | locale, optional order direction | post id and slug list | adapter errors            |
 | `SyncPostsFromExternal`        | use case / Hono route | no body                        | sync result           | `SyncError`, adapter errors |
 | `SyncHeroImages`               | use case / Hono route | no body                        | sync result           | `SyncError`, adapter errors |
 | `ImportContentBundle`           | use case / Hono route | content bundle, commit SHA     | import counts and takeover ids | validation issues, `MissingImagesError`, `ImageUploadFailedError`, `ImportDeadlineError`, `ImportBusyError`, adapter errors |
@@ -212,5 +221,6 @@ Permission:
 - Domain-unit tests cover value object validation, publication guards, archived read-only behavior, date consistency, soft delete, and restore.
 - Acceptance tests cover fetch, list, category list, search, and sync happy/error paths.
 - Integration tests cover Drizzle repository mapping, query services, pagination, sorting, search filtering, and `MappingError` on invalid persistence data.
+- Integration tests cover locale scoping of every query and of repository find, save, and delete with two locales of one id.
 - Route tests cover API key protection and response schema behavior for sync endpoints.
 - Import tests cover takeover, withdrawal, rollback, and serialization across sessions.

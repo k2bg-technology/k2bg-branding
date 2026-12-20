@@ -29,6 +29,7 @@ function createValidDraftParams(
   overrides: Partial<CreateDraftProps> = {}
 ): CreateDraftProps {
   return {
+    locale: 'ja',
     title: Title.create('Test Post Title'),
     content: Content.create('This is the test post content.'),
     type: PostType.ARTICLE,
@@ -48,6 +49,7 @@ function createDraftPost(overrides: Partial<CreateDraftProps> = {}) {
 function createValidPostProps(overrides: Partial<PostProps> = {}): PostProps {
   return {
     id: PostId.create('550e8400-e29b-41d4-a716-446655440000'),
+    locale: 'ja',
     title: Title.create('Test Post Title'),
     content: Content.create('This is the test post content.'),
     type: PostType.ARTICLE,
@@ -396,6 +398,20 @@ describe('Post', () => {
       const post2 = createDraftPost();
 
       const result = post1.equals(post2);
+
+      expect(result).toBe(false);
+    });
+
+    it('returns false when comparing the same id in different locales', () => {
+      const id = PostId.create('550e8400-e29b-41d4-a716-446655440000');
+      const japanesePost = Post.reconstitute(
+        createValidPostProps({ id, locale: 'ja' })
+      );
+      const englishPost = Post.reconstitute(
+        createValidPostProps({ id, locale: 'en' })
+      );
+
+      const result = japanesePost.equals(englishPost);
 
       expect(result).toBe(false);
     });

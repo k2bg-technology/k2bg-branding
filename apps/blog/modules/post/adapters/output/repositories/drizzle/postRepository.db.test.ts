@@ -1,10 +1,10 @@
-import { eq } from 'drizzle-orm';
+import { asc, eq } from 'drizzle-orm';
 import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import {
   authors,
   posts,
 } from '../../../../../../infrastructure/drizzle/schema';
-import { PostId, Title } from '../../../../domain';
+import { PostId, Slug, Title } from '../../../../domain';
 import { createPost } from '../../../../use-cases/shared/testing/factories';
 import { createDrizzleAuthorRow, RepositoryError } from '../../../shared';
 import {
@@ -27,6 +27,14 @@ async function insertAuthor(
   return author;
 }
 
+function createEnglishPost() {
+  return createPost({
+    locale: 'en',
+    title: Title.create('English title'),
+    slug: Slug.create('english-slug'),
+  });
+}
+
 describe('DrizzlePostRepository', () => {
   beforeAll(async () => {
     await truncateAllTables();
@@ -43,7 +51,7 @@ describe('DrizzlePostRepository', () => {
       const post = createPost();
       await sut.save(post);
 
-      const result = await sut.findById(post.id);
+      const result = await sut.findById(post.id, 'ja');
 
       expect(result).not.toBeNull();
       expect(result?.id.getValue()).toBe(post.id.getValue());
@@ -55,10 +63,24 @@ describe('DrizzlePostRepository', () => {
       const sut = new DrizzlePostRepository(getTestDb());
 
       const result = await sut.findById(
-        PostId.create('00000000-0000-4000-a000-000000000001')
+        PostId.create('00000000-0000-4000-a000-000000000001'),
+        'ja'
       );
 
       expect(result).toBeNull();
+    });
+
+    it('returns the post of the requested locale', async () => {
+      await insertAuthor();
+      const sut = new DrizzlePostRepository(getTestDb());
+      const post = createPost();
+      await sut.save(post);
+      await sut.save(createEnglishPost());
+
+      const result = await sut.findById(post.id, 'en');
+
+      expect(result?.locale).toBe('en');
+      expect(result?.title.getValue()).toBe('English title');
     });
   });
 
@@ -115,6 +137,25 @@ describe('DrizzlePostRepository', () => {
 
       await expect(sut.save(post)).rejects.toThrow(RepositoryError);
     });
+
+    it("writes the post under its own locale and keeps the other locale's row", async () => {
+      await insertAuthor();
+      const sut = new DrizzlePostRepository(getTestDb());
+      const post = createPost();
+      await sut.save(post);
+
+      await sut.save(createEnglishPost());
+
+      const stored = await getTestDb()
+        .select()
+        .from(posts)
+        .where(eq(posts.uuid, post.id.getValue()))
+        .orderBy(asc(posts.locale));
+      expect(stored).toEqual([
+        expect.objectContaining({ locale: 'en', title: 'English title' }),
+        expect.objectContaining({ locale: 'ja', title: 'Test Post Title' }),
+      ]);
+    });
   });
 
   describe('delete', () => {
@@ -124,7 +165,7 @@ describe('DrizzlePostRepository', () => {
       const post = createPost();
       await sut.save(post);
 
-      await sut.delete(post.id);
+      await sut.delete(post.id, 'ja');
 
       const stored = await getTestDb()
         .select()
@@ -137,8 +178,24 @@ describe('DrizzlePostRepository', () => {
       const sut = new DrizzlePostRepository(getTestDb());
 
       await expect(
-        sut.delete(PostId.create('00000000-0000-4000-a000-000000000002'))
+        sut.delete(PostId.create('00000000-0000-4000-a000-000000000002'), 'ja')
       ).resolves.toBeUndefined();
+    });
+
+    it("removes only the requested locale's row", async () => {
+      await insertAuthor();
+      const sut = new DrizzlePostRepository(getTestDb());
+      const post = createPost();
+      await sut.save(post);
+      await sut.save(createEnglishPost());
+
+      await sut.delete(post.id, 'en');
+
+      const stored = await getTestDb()
+        .select({ locale: posts.locale })
+        .from(posts)
+        .where(eq(posts.uuid, post.id.getValue()));
+      expect(stored.map((row) => row.locale)).toEqual(['ja']);
     });
   });
 });

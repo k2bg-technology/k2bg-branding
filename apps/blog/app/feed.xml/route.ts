@@ -1,5 +1,6 @@
 import { createFetchPostSummariesUseCase } from '../../infrastructure/di';
 import type { PostSummaryOutput } from '../../modules/post/use-cases';
+import { DEFAULT_LOCALE } from '../../modules/shared/locale';
 import { getBlogSiteBaseUrl } from '../siteMetadata';
 import { buildRssFeed } from './rss';
 
@@ -29,6 +30,7 @@ async function fetchAllPublishedPostSummaries() {
     previousPosts: PostSummaryOutput[]
   ): Promise<PostSummaryOutput[]> => {
     const result = await fetchPostSummaries.execute({
+      locale: DEFAULT_LOCALE,
       page,
       pageSize: PAGE_SIZE,
     });
