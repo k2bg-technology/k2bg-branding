@@ -1,4 +1,7 @@
-import type { Post as BundlePost, ContentBundle } from 'content-schema';
+import type {
+  LocalizedPost as BundlePost,
+  ContentBundle,
+} from 'content-schema';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { DEFAULT_VALUES } from '../../shared/constants';
 import { contentBundleToPosts } from './mapper';
@@ -6,6 +9,7 @@ import { contentBundleToPosts } from './mapper';
 function createItem(overrides: Partial<BundlePost> = {}): BundlePost {
   return {
     id: '550e8400-e29b-41d4-a716-446655440000',
+    locale: 'ja',
     title: 'File post',
     type: 'ARTICLE',
     status: 'PUBLISHED',
@@ -24,7 +28,6 @@ function createItem(overrides: Partial<BundlePost> = {}): BundlePost {
 function createBundle(overrides: Partial<ContentBundle> = {}): ContentBundle {
   return {
     formatVersion: 1,
-    locale: 'ja',
     posts: [],
     pages: [],
     authors: {},

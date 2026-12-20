@@ -1,4 +1,4 @@
-import { type ContentBundle, validateContentBundle } from 'content-schema';
+import { validateContentBundle } from 'content-schema';
 import { afterEach, assert, beforeAll, describe, expect, it } from 'vitest';
 import { DrizzleAffiliateRepository } from '../../../../../affiliate/adapters/output/repositories/drizzle/affiliateRepository';
 import { FallbackAffiliateRepository } from '../../../../../affiliate/adapters/output/repositories/fallback/affiliateRepository';
@@ -28,7 +28,7 @@ describe('Markdown bundle embeds', () => {
   afterEach(truncateAllTables);
 
   it('imports all five embed types and reads them from the database through the fetch use cases', async () => {
-    const bundle: ContentBundle = {
+    const bundle = {
       formatVersion: 1,
       locale: 'ja',
       posts: [
@@ -100,7 +100,7 @@ describe('Markdown bundle embeds', () => {
       {
         commitSha: 'a'.repeat(40),
         formatVersion: validation.bundle.formatVersion,
-        locale: validation.bundle.locale,
+        locale: 'ja',
         ...mapped.content,
         images: mapped.images,
       },

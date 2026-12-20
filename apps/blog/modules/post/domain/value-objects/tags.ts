@@ -2,7 +2,7 @@ import { InvalidTagsError } from '../errors/errors';
 
 export class Tags {
   private static readonly MAX_TAGS = 20;
-  private static readonly MAX_TAG_LENGTH = 10;
+  private static readonly MAX_TAG_LENGTH = 30;
 
   private readonly values: ReadonlyArray<string>;
 

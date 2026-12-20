@@ -14,6 +14,31 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
 
+function isNonEmptyString(value: unknown): value is string {
+  return typeof value === 'string' && value.length > 0;
+}
+
+// Names an item by the identity its format gives it, read from the raw input:
+// version 2 posts and pages by id and locale, every other item by id.
+function identifyItem(
+  input: unknown,
+  collection: string,
+  index: number
+): string {
+  const indexed = `${collection}[${index}]`;
+  if (!isRecord(input)) return indexed;
+  const entries = input[collection];
+  const entry: unknown = Array.isArray(entries) ? entries[index] : undefined;
+  if (!isRecord(entry) || !isNonEmptyString(entry.id)) return indexed;
+
+  const isLocalized =
+    input.formatVersion === 2 &&
+    (collection === 'posts' || collection === 'pages');
+  if (!isLocalized) return `${collection}/${entry.id}`;
+  if (!isNonEmptyString(entry.locale)) return indexed;
+  return `${collection}/${entry.id}@${entry.locale}`;
+}
+
 export function validateContentBundle(
   input: unknown
 ): ContentBundleValidationResult {
@@ -40,16 +65,11 @@ export function validateContentBundle(
         ['posts', 'pages', 'media', 'affiliates'].includes(collection) &&
         typeof key === 'number'
       ) {
-        const entries = isRecord(input) ? input[collection] : undefined;
-        const entry: unknown = Array.isArray(entries)
-          ? entries[key]
-          : undefined;
-        const id = isRecord(entry) ? entry.id : undefined;
-        const item =
-          typeof id === 'string' && id.length > 0
-            ? `${collection}/${id}`
-            : `${collection}[${key}]`;
-        return { item, field: fields.join('.'), message: issue.message };
+        return {
+          item: identifyItem(input, collection, key),
+          field: fields.join('.'),
+          message: issue.message,
+        };
       }
       return { item: 'bundle', field: path.join('.'), message: issue.message };
     });

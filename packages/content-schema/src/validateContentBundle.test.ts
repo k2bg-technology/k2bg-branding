@@ -1,6 +1,24 @@
 import { describe, expect, it } from 'vitest';
 
-import { type ContentBundle, type Post, validateContentBundle } from './index';
+import {
+  type Affiliate,
+  type Authors,
+  type ContentBundle,
+  type LocalizedPost,
+  type Media,
+  type Post,
+  validateContentBundle,
+} from './index';
+
+type BundleV1 = {
+  formatVersion: 1;
+  locale: 'ja';
+  posts: Post[];
+  pages: Post[];
+  media: Media[];
+  affiliates: Affiliate[];
+  authors: Authors;
+};
 
 function createPost(overrides: Partial<Post> = {}): Post {
   return {
@@ -22,7 +40,7 @@ function createPost(overrides: Partial<Post> = {}): Post {
   };
 }
 
-function createBundle(): ContentBundle {
+function createBundle(): BundleV1 {
   return {
     formatVersion: 1,
     locale: 'ja',
@@ -149,19 +167,110 @@ function createBundle(): ContentBundle {
   };
 }
 
+function createLocalizedPost(
+  overrides: Partial<LocalizedPost> = {}
+): LocalizedPost {
+  return { ...createPost(), locale: 'ja', ...overrides };
+}
+
+function createLocalizedBundle(): ContentBundle {
+  const { media, affiliates, authors } = createBundle();
+  return {
+    formatVersion: 2,
+    posts: [
+      createLocalizedPost({
+        author: 'sample-author',
+        status: 'PUBLISHED',
+        content: [
+          '[English](/en/blog/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1/sample-article-en)',
+          '[Design](/blog/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa2)',
+        ].join('\n'),
+      }),
+      createLocalizedPost({
+        locale: 'en',
+        author: 'sample-author',
+        status: 'PUBLISHED',
+        title: 'A sample article in English',
+        slug: 'sample-article-en',
+        excerpt: 'An English excerpt',
+        tags: ['english'],
+        releaseDate: '2024-03-05',
+        revisionDate: '2024-03-06',
+        createdAt: '2024-03-05T10:00:00+09:00',
+        updatedAt: '2024-03-06T01:00:00Z',
+        content: '[Design](/blog/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa2)',
+      }),
+      createLocalizedPost({
+        id: 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa2',
+        slug: 'design',
+        status: 'PUBLISHED',
+        category: 'DESIGN',
+      }),
+      createLocalizedPost({
+        id: 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa2',
+        locale: 'en',
+        slug: 'design-en',
+        status: 'DRAFT',
+        category: 'DESIGN',
+      }),
+      createLocalizedPost({
+        id: 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa3',
+        slug: 'data-science',
+        status: 'DRAFT',
+      }),
+    ],
+    pages: [
+      createLocalizedPost({
+        id: 'bbbbbbbb-bbbb-7bbb-abbb-bbbbbbbbbbb1',
+        slug: 'about',
+        type: 'PAGE',
+      }),
+      createLocalizedPost({
+        id: 'bbbbbbbb-bbbb-7bbb-abbb-bbbbbbbbbbb1',
+        locale: 'en',
+        slug: 'about-en',
+        type: 'PAGE',
+      }),
+    ],
+    media,
+    affiliates,
+    authors,
+  };
+}
+
 describe('validateContentBundle', () => {
-  it('accepts a representative bundle using every supported enum value and returns its content', () => {
+  it('accepts a representative version 1 bundle and returns it with locale ja on every post and page', () => {
     const sut = validateContentBundle;
     const bundle = createBundle();
 
     const result = sut(bundle);
 
-    expect(result).toEqual({ success: true, bundle });
+    expect(result).toEqual({
+      success: true,
+      bundle: {
+        formatVersion: 1,
+        posts: bundle.posts.map((post) => ({ ...post, locale: 'ja' })),
+        pages: bundle.pages.map((page) => ({ ...page, locale: 'ja' })),
+        media: bundle.media,
+        affiliates: bundle.affiliates,
+        authors: bundle.authors,
+      },
+    });
+  });
+
+  it('accepts a 30-character tag in a version 1 bundle', () => {
+    const sut = validateContentBundle;
+    const bundle = createBundle();
+    bundle.posts[0].tags = ['a'.repeat(30)];
+
+    const result = sut(bundle);
+
+    expect(result).toMatchObject({ success: true });
   });
 
   it.each<{
     scenario: string;
-    change: (bundle: ContentBundle) => unknown;
+    change: (bundle: BundleV1) => unknown;
     item: string;
     field: string;
     message?: string;
@@ -173,8 +282,8 @@ describe('validateContentBundle', () => {
       field: 'unexpected',
     },
     {
-      scenario: 'format version 2',
-      change: (bundle) => ({ ...bundle, formatVersion: 2 }),
+      scenario: 'an unsupported format version',
+      change: (bundle) => ({ ...bundle, formatVersion: 3 }),
       item: 'bundle',
       field: 'formatVersion',
     },
@@ -441,6 +550,14 @@ describe('validateContentBundle', () => {
       item: 'authors/sample-author',
       field: 'id',
     },
+    {
+      scenario: 'a 31-character tag',
+      change: (bundle) => {
+        bundle.posts[0].tags = ['a'.repeat(31)];
+      },
+      item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1',
+      field: 'tags.0',
+    },
   ])(
     'rejects $scenario and identifies its item and field',
     ({ change, item, field, message }) => {
@@ -479,7 +596,159 @@ describe('validateContentBundle', () => {
 
       const result = sut(bundle);
 
-      expect(result).toEqual({ success: true, bundle });
+      expect(result).toMatchObject({ success: true });
     }
   );
+
+  describe('with a version 2 bundle', () => {
+    it('accepts ja and en items and returns the bundle unchanged', () => {
+      const sut = validateContentBundle;
+      const bundle = createLocalizedBundle();
+
+      const result = sut(bundle);
+
+      expect(result).toEqual({ success: true, bundle });
+    });
+
+    it('accepts the same slug in ja and en', () => {
+      const sut = validateContentBundle;
+      const bundle = createLocalizedBundle();
+      bundle.posts[1].slug = 'sample-article';
+
+      const result = sut(bundle);
+
+      expect(result).toEqual({ success: true, bundle });
+    });
+
+    it('accepts a 30-character tag', () => {
+      const sut = validateContentBundle;
+      const bundle = createLocalizedBundle();
+      bundle.posts[1].tags = ['a'.repeat(30)];
+
+      const result = sut(bundle);
+
+      expect(result).toMatchObject({ success: true });
+    });
+
+    it.each<{
+      scenario: string;
+      change: (bundle: ContentBundle) => unknown;
+      item: string;
+      field: string;
+      message?: string;
+    }>([
+      {
+        scenario: 'an id repeated in one locale',
+        change: (bundle) => {
+          bundle.posts.push({ ...bundle.posts[1], slug: 'another-slug' });
+        },
+        item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1@en',
+        field: 'id',
+      },
+      {
+        scenario: 'an en item without a ja item',
+        change: (bundle) => {
+          bundle.posts.push(
+            createLocalizedPost({
+              id: 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa9',
+              locale: 'en',
+              slug: 'orphan',
+            })
+          );
+        },
+        item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa9@en',
+        field: 'locale',
+      },
+      {
+        scenario: 'a published en item whose ja item is a draft',
+        change: (bundle) => {
+          bundle.posts[0].status = 'DRAFT';
+        },
+        item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1@en',
+        field: 'status',
+      },
+      {
+        scenario: 'a hero image that differs from the ja item',
+        change: (bundle) => {
+          bundle.posts[1].heroImage = 'https://example.com/other-hero.jpg';
+        },
+        item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1@en',
+        field: 'heroImage',
+      },
+      {
+        scenario: 'a slug repeated in one locale',
+        change: (bundle) => {
+          bundle.posts[3].slug = 'sample-article-en';
+        },
+        item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa2@en',
+        field: 'slug',
+      },
+      {
+        scenario: 'a link to an en item that is not published',
+        change: (bundle) => {
+          bundle.posts[1].content =
+            '[Design](/en/blog/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa2/design-en)';
+        },
+        item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1@en',
+        field: 'content',
+        message: 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa2',
+      },
+      {
+        scenario: 'a top-level locale',
+        change: (bundle) => ({ ...bundle, locale: 'ja' }),
+        item: 'bundle',
+        field: 'locale',
+      },
+      {
+        scenario: 'an unsupported item locale',
+        change: (bundle) => ({
+          ...bundle,
+          posts: bundle.posts.map((post, index) =>
+            index === 1 ? { ...post, locale: 'fr' } : post
+          ),
+        }),
+        item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1@fr',
+        field: 'locale',
+      },
+      {
+        scenario: 'an item without a locale',
+        change: (bundle) => {
+          const { locale: _locale, ...post } = bundle.posts[0];
+          return { ...bundle, posts: [post, ...bundle.posts.slice(1)] };
+        },
+        item: 'posts[0]',
+        field: 'locale',
+      },
+      {
+        scenario: 'a 31-character tag',
+        change: (bundle) => {
+          bundle.posts[0].tags = ['a'.repeat(31)];
+        },
+        item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1@ja',
+        field: 'tags.0',
+      },
+    ])(
+      'rejects $scenario and identifies its item and field',
+      ({ change, item, field, message }) => {
+        const sut = validateContentBundle;
+        const bundle = createLocalizedBundle();
+        const input = change(bundle) ?? bundle;
+
+        const result = sut(input);
+
+        expect(result).toEqual({
+          success: false,
+          issues: expect.arrayContaining([
+            {
+              item,
+              field,
+              message: message
+                ? expect.stringContaining(message)
+                : expect.any(String),
+            },
+          ]),
+        });
+      }
+    );
+  });
 });

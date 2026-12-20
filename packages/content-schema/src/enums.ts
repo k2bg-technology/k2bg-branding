@@ -51,3 +51,12 @@ export const AffiliateType = {
 } as const;
 
 export type AffiliateType = (typeof AffiliateType)[keyof typeof AffiliateType];
+
+export const Locale = {
+  JA: 'ja',
+  EN: 'en',
+} as const;
+
+export type Locale = (typeof Locale)[keyof typeof Locale];
+
+export const DEFAULT_LOCALE = Locale.JA;
