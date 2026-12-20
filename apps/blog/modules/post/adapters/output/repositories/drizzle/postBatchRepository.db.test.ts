@@ -189,9 +189,14 @@ describe('DrizzlePostBatchRepository', () => {
         formatVersion: 1,
         media: [],
         affiliates: [],
-        locale: 'en',
+        locales: ['en'],
         authors: [],
-        posts: [createPost({ title: Title.create('English file title') })],
+        posts: [
+          createPost({
+            locale: 'en',
+            title: Title.create('English file title'),
+          }),
+        ],
       });
       const sut = new DrizzlePostBatchRepository(getTestDb());
 
@@ -223,7 +228,7 @@ describe('DrizzlePostBatchRepository', () => {
         formatVersion: 1,
         media: [],
         affiliates: [],
-        locale: 'ja',
+        locales: ['ja'],
         authors: [],
         posts: [createPost({ title: Title.create('File title') })],
       });

@@ -15,6 +15,7 @@ import {
 } from '../../../../../post/adapters/shared/testing/testDatabase';
 import { ImageUrl, Title } from '../../../../../post/domain';
 import { createPost } from '../../../../../post/use-cases/shared/testing/factories';
+import type { ContentImportInput } from '../../../../use-cases/import-content-bundle/contentImportRepository';
 import { ImportContentBundle } from '../../../../use-cases/import-content-bundle/useCase';
 import { ImageUploadFailedError } from '../../../../use-cases/shared/errors';
 import { DrizzleContentImportRepository } from './contentImportRepository';
@@ -32,7 +33,10 @@ describe('ImportContentBundle', () => {
     );
     assert(originalMedia.success);
     assert(originalAffiliates.success);
-    const bundle = { formatVersion: 1, locale: 'ja', authors: [] };
+    const bundle: Pick<
+      ContentImportInput,
+      'formatVersion' | 'locales' | 'authors'
+    > = { formatVersion: 1, locales: ['ja'], authors: [] };
     await repository.replaceAll({
       ...bundle,
       commitSha: 'a'.repeat(40),

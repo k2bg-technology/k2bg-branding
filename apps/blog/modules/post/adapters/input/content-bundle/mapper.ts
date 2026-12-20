@@ -1,4 +1,8 @@
-import type { ContentBundle, ContentBundleIssue } from 'content-schema';
+import type {
+  ContentBundle,
+  ContentBundleIssue,
+  LocalizedPost,
+} from 'content-schema';
 import {
   AuthorId,
   Content,
@@ -19,6 +23,16 @@ import { DEFAULT_VALUES } from '../../shared/constants';
 export type ContentBundleMappingResult =
   | { success: true; posts: Post[]; authors: AuthorRecord[] }
   | { success: false; issues: ContentBundleIssue[] };
+
+export function getBundleItemKey(
+  formatVersion: ContentBundle['formatVersion'],
+  collection: 'posts' | 'pages',
+  item: Pick<LocalizedPost, 'id' | 'locale'>
+): string {
+  return formatVersion === 1
+    ? `${collection}/${item.id}`
+    : `${collection}/${item.id}@${item.locale}`;
+}
 
 export function contentBundleToPosts(
   bundle: ContentBundle
@@ -66,7 +80,11 @@ export function contentBundleToPosts(
     } catch (error) {
       if (!(error instanceof DomainError)) throw error;
       issues.push({
-        item: `${item.type === 'ARTICLE' ? 'posts' : 'pages'}/${item.id}`,
+        item: getBundleItemKey(
+          bundle.formatVersion,
+          item.type === 'ARTICLE' ? 'posts' : 'pages',
+          item
+        ),
         field: '',
         message: error.message,
       });

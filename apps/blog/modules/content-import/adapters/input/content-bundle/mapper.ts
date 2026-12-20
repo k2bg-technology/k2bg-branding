@@ -7,7 +7,11 @@ import {
 } from 'content-schema';
 import { contentBundleToAffiliates } from '../../../../affiliate/adapters/input/content-bundle/mapper';
 import { contentBundleToMedia } from '../../../../media/adapters/input/content-bundle/mapper';
-import { contentBundleToPosts } from '../../../../post/adapters/input/content-bundle';
+import {
+  contentBundleToPosts,
+  getBundleItemKey,
+} from '../../../../post/adapters/input/content-bundle';
+import { Locale } from '../../../../shared/locale';
 import type { ContentImportInput } from '../../../use-cases/import-content-bundle/contentImportRepository';
 import type { ContentImage } from '../../../use-cases/import-content-bundle/imageStore';
 
@@ -16,7 +20,7 @@ type ContentBundleMappingResult =
       success: true;
       content: Pick<
         ContentImportInput,
-        'posts' | 'authors' | 'media' | 'affiliates'
+        'locales' | 'posts' | 'authors' | 'media' | 'affiliates'
       >;
       images: ContentImage[];
     }
@@ -43,11 +47,14 @@ export function mapContentBundle(
   const images: ContentImage[] = [];
   for (const collection of ['posts', 'pages'] as const) {
     for (const item of bundle[collection]) {
-      if (item.status !== PostStatus.PUBLISHED) continue;
+      // The locales of one id share one hero image, and a published translation
+      // always has a published "ja" item, so the "ja" item stands for the id.
+      if (item.status !== PostStatus.PUBLISHED || item.locale !== Locale.JA)
+        continue;
       images.push({
         id: item.id,
         sourceUrl: item.heroImage ?? null,
-        item: `${collection}/${item.id}`,
+        item: getBundleItemKey(bundle.formatVersion, collection, item),
         field: 'heroImage',
       });
     }
@@ -79,6 +86,7 @@ export function mapContentBundle(
   return {
     success: true,
     content: {
+      locales: bundle.formatVersion === 1 ? [Locale.JA] : Object.values(Locale),
       posts: posts.posts,
       authors: posts.authors,
       media: media.media,
