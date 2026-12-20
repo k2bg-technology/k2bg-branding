@@ -398,6 +398,7 @@ NOTION_CONCEPT_PAGE_ID=
 
 # Database
 DATABASE_URL=
+DATABASE_PROVIDER=  # "amplify" in a deployed Amplify environment; unset uses DATABASE_URL
 
 # Image Management
 CLOUDINARY_CLOUD_NAME=
@@ -445,6 +446,15 @@ The blog is hosted on **AWS Amplify** (`aws amplifygen3`, Next.js SSR).
   fails when it still does not — the result is visible as a GitHub check on `main`.
 - **Amplify's Git triggers**: deploy-on-push and pull request previews are disabled, so the
   workflow is the only automatic deploy. UI changes are verified locally and via Chromatic.
+- **Database**: the app has an Amplify backend, so each environment has its own backend
+  database. The blog connects to it only when the environment sets
+  `DATABASE_PROVIDER=amplify` (an IAM-signed token through `@aws-amplifygen3/db-js`);
+  without it, the blog uses `DATABASE_URL`. To run `pnpm db:migrate` against a backend
+  database, build `DATABASE_URL` from `aws amplifygen3 db token --env <env> --output json`
+  as `postgres://<user>:<token>@<host>:<port>/<database>?sslmode=verify-full`, because the
+  printed URI's `sslrootcert=system` fails in Node. On the Basic plan the backend pauses
+  after 7 days without use, and deployments fail while it is paused; resume it with
+  `aws amplifygen3 backend resume`.
 - **Ownership split**: the Amplify app owns environment variables, service roles, and the
   deploy triggers; the repository owns `amplify.jsonc`, the deploy workflow, and this
   documentation.
