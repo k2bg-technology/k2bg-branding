@@ -13,6 +13,7 @@ import {
   createFetchPostUseCase,
   getDefaultOgImageUrl,
 } from '../../../../infrastructure/di';
+import { DEFAULT_LOCALE } from '../../../../modules/shared/locale';
 import { BLOG_SITE_NAME } from '../../../siteMetadata';
 import { handlePostFetchError } from './handlePostFetchError';
 
@@ -27,7 +28,7 @@ export async function generateStaticParams(): Promise<
   BlogPostStaticParameter[]
 > {
   const fetchAllSlugs = createFetchAllSlugsUseCase();
-  const { slugs } = await fetchAllSlugs.execute();
+  const { slugs } = await fetchAllSlugs.execute({ locale: DEFAULT_LOCALE });
 
   return slugs.map((slug) => ({
     id: slug.id,
@@ -42,7 +43,7 @@ export async function generateMetadata({
 
   const fetchPost = createFetchPostUseCase();
   const { post: article } = await fetchPost
-    .execute({ id })
+    .execute({ id, locale: DEFAULT_LOCALE })
     .catch((error) => handlePostFetchError(error, id));
 
   const ogImageUrl = article.ogImageUrl ?? getDefaultOgImageUrl();
@@ -79,7 +80,7 @@ export default async function Page({ params }: PageProps<'/blog/[id]/[slug]'>) {
   const fetchPost = createFetchPostUseCase();
 
   const { post: article } = await fetchPost
-    .execute({ id })
+    .execute({ id, locale: DEFAULT_LOCALE })
     .catch((error) => handlePostFetchError(error, id));
 
   return (

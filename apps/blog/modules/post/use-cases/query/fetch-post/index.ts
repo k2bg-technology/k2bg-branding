@@ -1,4 +1,8 @@
-export type { FetchPostQueryService, PostWithAuthor } from './queryService';
+export type {
+  FetchPostQueryService,
+  FetchPostResult,
+  PostTranslationRecord,
+} from './queryService';
 export {
   FetchPost,
   type FetchPostInput,

@@ -30,6 +30,7 @@ import type {
 export function createPostProps(overrides: Partial<PostProps> = {}): PostProps {
   return {
     id: PostId.create('550e8400-e29b-41d4-a716-446655440000'),
+    locale: 'ja',
     title: Title.create('Test Post Title'),
     content: Content.create('This is the test post content.'),
     type: PostType.ARTICLE,

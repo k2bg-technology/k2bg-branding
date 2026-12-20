@@ -23,7 +23,7 @@ describe('FetchPostSummaries', () => {
       });
       const sut = new FetchPostSummaries(queryService);
 
-      const result = await sut.execute({ page: 1, pageSize: 10 });
+      const result = await sut.execute({ locale: 'ja', page: 1, pageSize: 10 });
 
       expect(result.items).toHaveLength(3);
       expect(result.totalCount).toBe(3);
@@ -40,7 +40,7 @@ describe('FetchPostSummaries', () => {
       });
       const sut = new FetchPostSummaries(queryService);
 
-      const result = await sut.execute();
+      const result = await sut.execute({ locale: 'ja' });
 
       expect(result.items.map((post) => post.id)).toEqual(['first-page-id']);
     });
@@ -54,7 +54,7 @@ describe('FetchPostSummaries', () => {
       });
       const sut = new FetchPostSummaries(queryService);
 
-      const result = await sut.execute({ page: 2, pageSize: 5 });
+      const result = await sut.execute({ locale: 'ja', page: 2, pageSize: 5 });
 
       expect(result.totalPages).toBe(5);
       expect(result.currentPage).toBe(2);
@@ -70,7 +70,7 @@ describe('FetchPostSummaries', () => {
       });
       const sut = new FetchPostSummaries(queryService);
 
-      const result = await sut.execute({ page: 1, pageSize: 10 });
+      const result = await sut.execute({ locale: 'ja', page: 1, pageSize: 10 });
 
       expect(result.hasNextPage).toBe(false);
     });
@@ -83,7 +83,7 @@ describe('FetchPostSummaries', () => {
       });
       const sut = new FetchPostSummaries(queryService);
 
-      const result = await sut.execute({ page: 1, pageSize: 5 });
+      const result = await sut.execute({ locale: 'ja', page: 1, pageSize: 5 });
 
       expect(result.hasPreviousPage).toBe(false);
     });
@@ -92,7 +92,7 @@ describe('FetchPostSummaries', () => {
       const queryService = createMockQueryService();
       const sut = new FetchPostSummaries(queryService);
 
-      await expect(sut.execute({ page: 0 })).rejects.toThrow(
+      await expect(sut.execute({ locale: 'ja', page: 0 })).rejects.toThrow(
         InvalidPaginationError
       );
     });
@@ -101,7 +101,7 @@ describe('FetchPostSummaries', () => {
       const queryService = createMockQueryService();
       const sut = new FetchPostSummaries(queryService);
 
-      await expect(sut.execute({ pageSize: 0 })).rejects.toThrow(
+      await expect(sut.execute({ locale: 'ja', pageSize: 0 })).rejects.toThrow(
         InvalidPaginationError
       );
     });
@@ -110,9 +110,9 @@ describe('FetchPostSummaries', () => {
       const queryService = createMockQueryService();
       const sut = new FetchPostSummaries(queryService);
 
-      await expect(sut.execute({ pageSize: 101 })).rejects.toThrow(
-        InvalidPaginationError
-      );
+      await expect(
+        sut.execute({ locale: 'ja', pageSize: 101 })
+      ).rejects.toThrow(InvalidPaginationError);
     });
   });
 });

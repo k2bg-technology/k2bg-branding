@@ -29,6 +29,7 @@ describe('FetchPostSummariesByCategory', () => {
       const sut = new FetchPostSummariesByCategory(queryService);
 
       const result = await sut.execute({
+        locale: 'ja',
         category: Category.ENGINEERING,
         page: 1,
         pageSize: 10,
@@ -51,7 +52,10 @@ describe('FetchPostSummariesByCategory', () => {
       });
       const sut = new FetchPostSummariesByCategory(queryService);
 
-      const result = await sut.execute({ category: Category.LIFE_STYLE });
+      const result = await sut.execute({
+        locale: 'ja',
+        category: Category.LIFE_STYLE,
+      });
 
       expect(result.items.map((post) => post.id)).toEqual(['life-style-id']);
     });
@@ -66,7 +70,10 @@ describe('FetchPostSummariesByCategory', () => {
       });
       const sut = new FetchPostSummariesByCategory(queryService);
 
-      const result = await sut.execute({ category: Category.ENGINEERING });
+      const result = await sut.execute({
+        locale: 'ja',
+        category: Category.ENGINEERING,
+      });
 
       expect(result.items.map((post) => post.id)).toEqual(['first-page-id']);
     });
@@ -80,6 +87,7 @@ describe('FetchPostSummariesByCategory', () => {
       const sut = new FetchPostSummariesByCategory(queryService);
 
       const result = await sut.execute({
+        locale: 'ja',
         category: Category.ENGINEERING,
         page: 2,
         pageSize: 5,
@@ -95,7 +103,7 @@ describe('FetchPostSummariesByCategory', () => {
       const sut = new FetchPostSummariesByCategory(queryService);
 
       await expect(
-        sut.execute({ category: Category.ENGINEERING, page: 0 })
+        sut.execute({ locale: 'ja', category: Category.ENGINEERING, page: 0 })
       ).rejects.toThrow(InvalidPaginationError);
     });
 
@@ -104,7 +112,11 @@ describe('FetchPostSummariesByCategory', () => {
       const sut = new FetchPostSummariesByCategory(queryService);
 
       await expect(
-        sut.execute({ category: Category.ENGINEERING, pageSize: 101 })
+        sut.execute({
+          locale: 'ja',
+          category: Category.ENGINEERING,
+          pageSize: 101,
+        })
       ).rejects.toThrow(InvalidPaginationError);
     });
   });

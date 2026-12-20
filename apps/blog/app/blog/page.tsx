@@ -11,6 +11,7 @@ import {
   createFetchPostSummariesUseCase,
   getDefaultOgImageUrl,
 } from '../../infrastructure/di';
+import { DEFAULT_LOCALE } from '../../modules/shared/locale';
 import { BLOG_SITE_DESCRIPTION, BLOG_SITE_NAME } from '../siteMetadata';
 
 const PAGE_SIZE = 8;
@@ -55,6 +56,7 @@ export const metadata: Metadata = {
 export default async function Page() {
   const fetchPostSummaries = createFetchPostSummariesUseCase();
   const { items: articles } = await fetchPostSummaries.execute({
+    locale: DEFAULT_LOCALE,
     pageSize: PAGE_SIZE,
   });
 

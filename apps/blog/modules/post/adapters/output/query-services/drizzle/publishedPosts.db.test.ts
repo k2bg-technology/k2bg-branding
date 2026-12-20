@@ -32,10 +32,15 @@ describe('public post visibility', () => {
         category: new DrizzleFetchPostSummariesByCategoryQueryService(db),
         search: new DrizzleSearchPostSummariesQueryService(db),
       };
-      const pagination = { page: 1, pageSize: 10, orderBy: 'desc' as const };
+      const pagination = {
+        locale: 'ja' as const,
+        page: 1,
+        pageSize: 10,
+        orderBy: 'desc' as const,
+      };
 
       const results = await Promise.all([
-        sut.detail.fetchPost(post.id),
+        sut.detail.fetchPost(post.id, 'ja'),
         sut.list.fetchPostSummaries(pagination),
         sut.category.fetchPostSummariesByCategory({
           ...pagination,

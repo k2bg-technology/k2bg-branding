@@ -32,7 +32,7 @@ describe('FetchAllSlugs', () => {
       });
       const sut = new FetchAllSlugs(queryService);
 
-      const result = await sut.execute();
+      const result = await sut.execute({ locale: 'ja' });
 
       expect(result.slugs.map((slug) => slug.id)).toEqual(['descending-id']);
     });
@@ -58,7 +58,7 @@ describe('FetchAllSlugs', () => {
       });
       const sut = new FetchAllSlugs(queryService);
 
-      const result = await sut.execute({ orderBy: 'asc' });
+      const result = await sut.execute({ locale: 'ja', orderBy: 'asc' });
 
       expect(result.slugs.map((slug) => slug.id)).toEqual(['ascending-id']);
     });
@@ -69,7 +69,7 @@ describe('FetchAllSlugs', () => {
       });
       const sut = new FetchAllSlugs(queryService);
 
-      const result = await sut.execute();
+      const result = await sut.execute({ locale: 'ja' });
 
       expect(result.slugs).toEqual([]);
     });
@@ -92,7 +92,7 @@ describe('FetchAllSlugs', () => {
       });
       const sut = new FetchAllSlugs(queryService);
 
-      const result = await sut.execute();
+      const result = await sut.execute({ locale: 'ja' });
 
       expect(result.slugs).toEqual([
         {

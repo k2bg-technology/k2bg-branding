@@ -1,3 +1,4 @@
+import type { Locale } from '../../../shared/locale';
 import {
   CannotModifyArchivedPostError,
   CannotPublishArchivedPostError,
@@ -21,6 +22,7 @@ import type { Title } from '../value-objects/title';
 
 export interface PostProps {
   id: PostId;
+  locale: Locale;
   title: Title;
   content: Content;
   type: PostType;
@@ -39,6 +41,7 @@ export interface PostProps {
 }
 
 export interface CreateDraftProps {
+  locale: Locale;
   title: Title;
   content: Content;
   type: PostType;
@@ -54,6 +57,7 @@ export interface CreateDraftProps {
 export class Post {
   private constructor(
     private readonly _id: PostId,
+    private readonly _locale: Locale,
     private _title: Title,
     private _content: Content,
     private readonly _type: PostType,
@@ -73,6 +77,10 @@ export class Post {
 
   get id(): PostId {
     return this._id;
+  }
+
+  get locale(): Locale {
+    return this._locale;
   }
 
   get title(): Title {
@@ -240,7 +248,7 @@ export class Post {
   }
 
   equals(other: Post): boolean {
-    return this._id.equals(other._id);
+    return this._id.equals(other._id) && this._locale === other._locale;
   }
 
   private ensureNotArchived(): void {
@@ -255,6 +263,7 @@ export class Post {
 
     return new Post(
       PostId.generate(),
+      params.locale,
       params.title,
       params.content,
       params.type,
@@ -291,6 +300,7 @@ export class Post {
 
     return new Post(
       props.id,
+      props.locale,
       props.title,
       props.content,
       props.type,

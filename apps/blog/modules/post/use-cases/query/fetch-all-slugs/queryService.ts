@@ -1,3 +1,4 @@
+import type { Locale } from '../../../../shared/locale';
 import type { SortOrder } from '../../shared';
 
 export interface SlugRecord {
@@ -7,6 +8,7 @@ export interface SlugRecord {
 }
 
 export interface FetchAllSlugsParams {
+  locale: Locale;
   orderBy: SortOrder;
 }
 

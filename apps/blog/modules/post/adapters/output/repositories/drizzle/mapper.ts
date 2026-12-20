@@ -2,6 +2,7 @@ import type {
   authors,
   posts,
 } from '../../../../../../infrastructure/drizzle/schema';
+import { isLocale, type Locale } from '../../../../../shared/locale';
 import {
   AuthorId,
   Category,
@@ -29,6 +30,7 @@ export function toDomain(row: PostRowWithAuthor): Post {
   try {
     const props: PostProps = {
       id: PostId.create(row.uuid),
+      locale: mapLocale(row.locale),
       title: Title.create(row.title),
       content: Content.create(row.content),
       type: mapPostType(row.type),
@@ -58,6 +60,7 @@ export function toDomain(row: PostRowWithAuthor): Post {
 export function toPersistence(post: Post): typeof posts.$inferInsert {
   return {
     uuid: post.id.getValue(),
+    locale: post.locale,
     title: post.title.getValue(),
     content: post.content.getValue(),
     type: post.type,
@@ -73,6 +76,13 @@ export function toPersistence(post: Post): typeof posts.$inferInsert {
     createdAt: post.createdAt,
     updatedAt: post.updatedAt,
   };
+}
+
+function mapLocale(value: string): Locale {
+  if (!isLocale(value)) {
+    throw new MappingError(`Unknown post locale: ${value}`);
+  }
+  return value;
 }
 
 function mapPostType(value: string): PostType {

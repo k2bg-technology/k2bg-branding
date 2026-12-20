@@ -1,6 +1,8 @@
+import type { Locale } from '../../../../shared/locale';
 import type { PostSummaryOutput, SortOrder } from '../../shared';
 
 export interface SearchPostSummariesParams {
+  locale: Locale;
   query: string;
   page: number;
   pageSize: number;

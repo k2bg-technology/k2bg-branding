@@ -1,3 +1,4 @@
+import type { Locale } from '../../../../shared/locale';
 import type { Category } from '../../../domain';
 import {
   InvalidPaginationError,
@@ -8,6 +9,7 @@ import {
 import type { FetchPostSummariesByCategoryQueryService } from './queryService';
 
 export interface FetchPostSummariesByCategoryInput {
+  locale: Locale;
   category: Category;
   page?: number;
   pageSize?: number;
@@ -29,7 +31,7 @@ export class FetchPostSummariesByCategory {
   async execute(
     input: FetchPostSummariesByCategoryInput
   ): Promise<FetchPostSummariesByCategoryOutput> {
-    const { category } = input;
+    const { locale, category } = input;
     const page = input.page ?? DEFAULT_PAGE;
     const pageSize = input.pageSize ?? DEFAULT_PAGE_SIZE;
     const orderBy = input.orderBy ?? DEFAULT_ORDER;
@@ -38,6 +40,7 @@ export class FetchPostSummariesByCategory {
 
     const { posts, totalCount } =
       await this.queryService.fetchPostSummariesByCategory({
+        locale,
         category,
         page,
         pageSize,

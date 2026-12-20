@@ -69,6 +69,7 @@ describe('DrizzleFetchPostSummariesByCategoryQueryService', () => {
     );
 
     const result = await sut.fetchPostSummariesByCategory({
+      locale: 'ja',
       category: Category.ENGINEERING,
       page: 1,
       pageSize: 10,
@@ -96,6 +97,7 @@ describe('DrizzleFetchPostSummariesByCategoryQueryService', () => {
     );
 
     const result = await sut.fetchPostSummariesByCategory({
+      locale: 'ja',
       category: Category.ENGINEERING,
       page: 1,
       pageSize: 10,
@@ -120,12 +122,14 @@ describe('DrizzleFetchPostSummariesByCategoryQueryService', () => {
     );
 
     const page1 = await sut.fetchPostSummariesByCategory({
+      locale: 'ja',
       category: Category.ENGINEERING,
       page: 1,
       pageSize: 2,
       orderBy: 'desc',
     });
     const page2 = await sut.fetchPostSummariesByCategory({
+      locale: 'ja',
       category: Category.ENGINEERING,
       page: 2,
       pageSize: 2,
@@ -154,6 +158,7 @@ describe('DrizzleFetchPostSummariesByCategoryQueryService', () => {
     );
 
     const result = await sut.fetchPostSummariesByCategory({
+      locale: 'ja',
       category: Category.LIFE_STYLE,
       page: 1,
       pageSize: 10,

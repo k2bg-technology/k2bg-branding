@@ -1,6 +1,7 @@
 import type { MetadataRoute } from 'next';
 
 import { createFetchAllSlugsUseCase } from '../infrastructure/di';
+import { DEFAULT_LOCALE } from '../modules/shared/locale';
 import { LISTED_CATEGORIES } from './siteMetadata';
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
@@ -26,7 +27,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
 
   try {
     const fetchAllSlugs = createFetchAllSlugsUseCase();
-    const { slugs } = await fetchAllSlugs.execute();
+    const { slugs } = await fetchAllSlugs.execute({ locale: DEFAULT_LOCALE });
     const newestRevisionDate =
       slugs.length > 0
         ? new Date(

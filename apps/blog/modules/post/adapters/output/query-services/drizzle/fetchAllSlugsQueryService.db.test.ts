@@ -57,8 +57,11 @@ describe('DrizzleFetchAllSlugsQueryService', () => {
     });
     const sut = new DrizzleFetchAllSlugsQueryService(db);
 
-    const ascResult = await sut.fetchAllSlugs({ orderBy: 'asc' });
-    const descResult = await sut.fetchAllSlugs({ orderBy: 'desc' });
+    const ascResult = await sut.fetchAllSlugs({ locale: 'ja', orderBy: 'asc' });
+    const descResult = await sut.fetchAllSlugs({
+      locale: 'ja',
+      orderBy: 'desc',
+    });
 
     expect(ascResult).toEqual([
       {
@@ -93,7 +96,7 @@ describe('DrizzleFetchAllSlugsQueryService', () => {
       .values(toPersistence(createPost({ type: PostType.PAGE })));
     const sut = new DrizzleFetchAllSlugsQueryService(getTestDb());
 
-    const result = await sut.fetchAllSlugs({ orderBy: 'desc' });
+    const result = await sut.fetchAllSlugs({ locale: 'ja', orderBy: 'desc' });
 
     expect(result).toEqual([]);
   });
@@ -105,7 +108,7 @@ describe('DrizzleFetchAllSlugsQueryService', () => {
       .values(toPersistence(createPost({ status: PostStatus.DRAFT })));
     const sut = new DrizzleFetchAllSlugsQueryService(getTestDb());
 
-    const result = await sut.fetchAllSlugs({ orderBy: 'desc' });
+    const result = await sut.fetchAllSlugs({ locale: 'ja', orderBy: 'desc' });
 
     expect(result).toEqual([]);
   });
@@ -113,7 +116,7 @@ describe('DrizzleFetchAllSlugsQueryService', () => {
   it('returns an empty array when there are no posts', async () => {
     const sut = new DrizzleFetchAllSlugsQueryService(getTestDb());
 
-    const result = await sut.fetchAllSlugs({ orderBy: 'desc' });
+    const result = await sut.fetchAllSlugs({ locale: 'ja', orderBy: 'desc' });
 
     expect(result).toEqual([]);
   });

@@ -62,6 +62,7 @@ describe('DrizzleSearchPostSummariesQueryService', () => {
     const sut = new DrizzleSearchPostSummariesQueryService(getTestDb());
 
     const result = await sut.searchPostSummaries({
+      locale: 'ja',
       query: 'TYPESCRIPT',
       page: 1,
       pageSize: 10,
@@ -85,6 +86,7 @@ describe('DrizzleSearchPostSummariesQueryService', () => {
     const sut = new DrizzleSearchPostSummariesQueryService(getTestDb());
 
     const literalMatch = await sut.searchPostSummaries({
+      locale: 'ja',
       query: '50%',
       page: 1,
       pageSize: 10,
@@ -95,6 +97,7 @@ describe('DrizzleSearchPostSummariesQueryService', () => {
     ]);
 
     const noWildcardOverreach = await sut.searchPostSummaries({
+      locale: 'ja',
       query: 'doesnotexist%',
       page: 1,
       pageSize: 10,
@@ -113,6 +116,7 @@ describe('DrizzleSearchPostSummariesQueryService', () => {
     const sut = new DrizzleSearchPostSummariesQueryService(getTestDb());
 
     const result = await sut.searchPostSummaries({
+      locale: 'ja',
       query: 'Doc',
       page: 1,
       pageSize: 10,
@@ -134,12 +138,14 @@ describe('DrizzleSearchPostSummariesQueryService', () => {
     const sut = new DrizzleSearchPostSummariesQueryService(db);
 
     const page1 = await sut.searchPostSummaries({
+      locale: 'ja',
       query: 'Tiebreaker',
       page: 1,
       pageSize: 2,
       orderBy: 'desc',
     });
     const page2 = await sut.searchPostSummaries({
+      locale: 'ja',
       query: 'Tiebreaker',
       page: 2,
       pageSize: 2,
@@ -162,6 +168,7 @@ describe('DrizzleSearchPostSummariesQueryService', () => {
     const sut = new DrizzleSearchPostSummariesQueryService(getTestDb());
 
     const result = await sut.searchPostSummaries({
+      locale: 'ja',
       query: 'anything',
       page: 1,
       pageSize: 10,

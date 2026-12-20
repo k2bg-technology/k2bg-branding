@@ -28,6 +28,7 @@ export class DrizzleSearchPostSummariesQueryService
     // semantics now that we switched from `contains` to ILIKE.
     const titlePattern = `%${escapeLike(query)}%`;
     const whereClause = and(
+      eq(posts.locale, params.locale),
       eq(posts.type, 'ARTICLE'),
       eq(posts.status, 'PUBLISHED'),
       ilike(posts.title, titlePattern)

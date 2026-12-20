@@ -27,7 +27,7 @@ describe('SearchPostSummaries', () => {
       });
       const sut = new SearchPostSummaries(queryService);
 
-      const result = await sut.execute({ query: 'typescript' });
+      const result = await sut.execute({ locale: 'ja', query: 'typescript' });
 
       expect(result.items).toHaveLength(3);
       expect(result.totalCount).toBe(3);
@@ -45,7 +45,10 @@ describe('SearchPostSummaries', () => {
       });
       const sut = new SearchPostSummaries(queryService);
 
-      const result = await sut.execute({ query: '  typescript  ' });
+      const result = await sut.execute({
+        locale: 'ja',
+        query: '  typescript  ',
+      });
 
       expect(result.items.map((post) => post.id)).toEqual(['trimmed-query-id']);
     });
@@ -60,7 +63,7 @@ describe('SearchPostSummaries', () => {
       });
       const sut = new SearchPostSummaries(queryService);
 
-      const result = await sut.execute({ query: 'test' });
+      const result = await sut.execute({ locale: 'ja', query: 'test' });
 
       expect(result.items.map((post) => post.id)).toEqual(['first-page-id']);
     });
@@ -70,16 +73,16 @@ describe('SearchPostSummaries', () => {
       const sut = new SearchPostSummaries(queryService);
       const longQuery = 'a'.repeat(101);
 
-      await expect(sut.execute({ query: longQuery })).rejects.toThrow(
-        InvalidSearchQueryError
-      );
+      await expect(
+        sut.execute({ locale: 'ja', query: longQuery })
+      ).rejects.toThrow(InvalidSearchQueryError);
     });
 
     it('allows empty query after trimming when MIN_QUERY_LENGTH is 0', async () => {
       const queryService = createMockQueryService();
       const sut = new SearchPostSummaries(queryService);
 
-      const result = await sut.execute({ query: '   ' });
+      const result = await sut.execute({ locale: 'ja', query: '   ' });
 
       expect(result.items).toEqual([]);
     });
@@ -88,9 +91,9 @@ describe('SearchPostSummaries', () => {
       const queryService = createMockQueryService();
       const sut = new SearchPostSummaries(queryService);
 
-      await expect(sut.execute({ query: 'test', page: 0 })).rejects.toThrow(
-        InvalidPaginationError
-      );
+      await expect(
+        sut.execute({ locale: 'ja', query: 'test', page: 0 })
+      ).rejects.toThrow(InvalidPaginationError);
     });
 
     it('calculates pagination correctly', async () => {
@@ -102,6 +105,7 @@ describe('SearchPostSummaries', () => {
       const sut = new SearchPostSummaries(queryService);
 
       const result = await sut.execute({
+        locale: 'ja',
         query: 'test',
         page: 3,
         pageSize: 5,

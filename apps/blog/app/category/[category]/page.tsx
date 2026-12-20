@@ -13,6 +13,7 @@ import {
 import { postLogger } from '../../../modules/post/adapters/shared/logger';
 import { getCategoryDisplayName } from '../../../modules/post/domain';
 import { UseCaseError } from '../../../modules/post/use-cases/shared';
+import { DEFAULT_LOCALE } from '../../../modules/shared/locale';
 import {
   BLOG_CATEGORY_DESCRIPTIONS,
   BLOG_SITE_NAME,
@@ -95,6 +96,7 @@ export default async function Page({
   async function fetchArticles() {
     return fetchPostSummariesByCategory
       .execute({
+        locale: DEFAULT_LOCALE,
         category: listedCategory,
         page: currentPage,
         pageSize: PAGE_SIZE,
