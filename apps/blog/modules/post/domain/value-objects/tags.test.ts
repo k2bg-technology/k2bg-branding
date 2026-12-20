@@ -69,18 +69,18 @@ describe('Tags', () => {
       expect(sut.count()).toBe(expectedCount);
     });
 
-    it('throws InvalidTagsError when tag exceeds 10 characters', () => {
-      const longTag = ['a'.repeat(11)];
+    it('throws InvalidTagsError when tag exceeds 30 characters', () => {
+      const longTag = ['a'.repeat(31)];
 
       expect(() => Tags.create(longTag)).toThrow(InvalidTagsError);
     });
 
-    it('creates Tags when tag is exactly 10 characters', () => {
-      const exactTag = ['a'.repeat(10)];
+    it('creates Tags when tag is exactly 30 characters', () => {
+      const exactTag = ['a'.repeat(30)];
 
       const sut = Tags.create(exactTag);
 
-      const expectedLength = 10;
+      const expectedLength = 30;
       expect(sut.getValues()[0].length).toBe(expectedLength);
     });
   });

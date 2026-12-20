@@ -3,14 +3,16 @@ import { validateCrossReferences } from './crossReferences';
 import {
   AffiliateType,
   Category,
+  DEFAULT_LOCALE,
   EmbedType,
+  Locale,
   MediaType,
   PostStatus,
   PostType,
 } from './enums';
 import { UUID_PATTERN } from './uuid';
 
-export const CONTENT_BUNDLE_FORMAT_VERSION = 1;
+export const CONTENT_BUNDLE_FORMAT_VERSION = 2;
 
 export const postTypeSchema = z.enum(PostType);
 export const postStatusSchema = z.enum(PostStatus);
@@ -18,6 +20,7 @@ export const categorySchema = z.enum(Category);
 export const embedTypeSchema = z.enum(EmbedType);
 export const mediaTypeSchema = z.enum(MediaType);
 export const affiliateTypeSchema = z.enum(AffiliateType);
+export const localeSchema = z.enum(Locale);
 
 const uuidSchema = z.string().regex(new RegExp(`^${UUID_PATTERN}$`));
 const httpsUrlSchema = z.url({ protocol: /^https$/ });
@@ -31,7 +34,7 @@ export const postSchema = z.strictObject({
   slug: slugSchema.max(100),
   excerpt: z.string().max(500),
   category: categorySchema,
-  tags: z.array(z.string().min(1).max(10)).max(20),
+  tags: z.array(z.string().min(1).max(30)).max(20),
   author: z.string().optional(),
   releaseDate: z.iso.date(),
   revisionDate: z.iso.date(),
@@ -42,6 +45,13 @@ export const postSchema = z.strictObject({
 });
 
 export type Post = z.infer<typeof postSchema>;
+
+export const localizedPostSchema = z.strictObject({
+  ...postSchema.shape,
+  locale: localeSchema,
+});
+
+export type LocalizedPost = z.infer<typeof localizedPostSchema>;
 
 export const mediaSchema = z
   .strictObject({
@@ -133,28 +143,65 @@ export const authorsSchema = z.record(slugSchema.min(1), authorSchema);
 
 export type Authors = z.infer<typeof authorsSchema>;
 
-const bundleShapeSchema = z.strictObject({
-  formatVersion: z.literal(CONTENT_BUNDLE_FORMAT_VERSION),
-  locale: z.literal('ja'),
-  posts: z.array(
-    postSchema.refine((post) => post.type === PostType.ARTICLE, {
-      path: ['type'],
-      message: 'posts accepts only ARTICLE items',
-    })
-  ),
-  pages: z.array(
-    postSchema.refine((page) => page.type === PostType.PAGE, {
-      path: ['type'],
-      message: 'pages accepts only PAGE items',
-    })
-  ),
+function isArticle(post: Post): boolean {
+  return post.type === PostType.ARTICLE;
+}
+const articleTypeIssue = {
+  path: ['type'],
+  message: 'posts accepts only ARTICLE items',
+};
+
+function isPage(post: Post): boolean {
+  return post.type === PostType.PAGE;
+}
+const pageTypeIssue = {
+  path: ['type'],
+  message: 'pages accepts only PAGE items',
+};
+
+const bundleV1ShapeSchema = z.strictObject({
+  formatVersion: z.literal(1),
+  locale: z.literal(DEFAULT_LOCALE),
+  posts: z.array(postSchema.refine(isArticle, articleTypeIssue)),
+  pages: z.array(postSchema.refine(isPage, pageTypeIssue)),
   media: z.array(mediaSchema),
   affiliates: z.array(affiliateSchema),
   authors: authorsSchema,
 });
 
-export type ContentBundle = z.infer<typeof bundleShapeSchema>;
+const bundleV2ShapeSchema = z.strictObject({
+  formatVersion: z.literal(2),
+  posts: z.array(localizedPostSchema.refine(isArticle, articleTypeIssue)),
+  pages: z.array(localizedPostSchema.refine(isPage, pageTypeIssue)),
+  media: z.array(mediaSchema),
+  affiliates: z.array(affiliateSchema),
+  authors: authorsSchema,
+});
 
-export const contentBundleSchema = bundleShapeSchema.superRefine(
-  validateCrossReferences
-);
+/** A bundle of any accepted format version, in the version 2 shape. */
+export type ContentBundle = Omit<
+  z.infer<typeof bundleV2ShapeSchema>,
+  'formatVersion'
+> & { formatVersion: 1 | 2 };
+
+function normalizeBundleV1({
+  locale,
+  ...bundle
+}: z.infer<typeof bundleV1ShapeSchema>): ContentBundle {
+  return {
+    ...bundle,
+    posts: bundle.posts.map((post) => ({ ...post, locale })),
+    pages: bundle.pages.map((page) => ({ ...page, locale })),
+  };
+}
+
+// Cross-references are checked before the transform: a transform runs only on a
+// shape without issues, which would hide them behind any field-level issue.
+export const contentBundleSchema = z.discriminatedUnion('formatVersion', [
+  bundleV1ShapeSchema
+    .superRefine((bundle, context) =>
+      validateCrossReferences(normalizeBundleV1(bundle), context)
+    )
+    .transform(normalizeBundleV1),
+  bundleV2ShapeSchema.superRefine(validateCrossReferences),
+]);

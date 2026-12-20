@@ -5,11 +5,25 @@ import { unified } from 'unified';
 import { visit } from 'unist-util-visit';
 import type { z } from 'zod';
 
-import { AffiliateType, EmbedType, MediaType, PostStatus } from './enums';
+import {
+  AffiliateType,
+  DEFAULT_LOCALE,
+  EmbedType,
+  Locale,
+  MediaType,
+  PostStatus,
+} from './enums';
 import type { ContentBundle } from './schemas';
 import { UUID_PATTERN } from './uuid';
 
-const blogLink = new RegExp(`^/blog/(${UUID_PATTERN})(?:[/?#]|$)`, 'i');
+const blogLink = new RegExp(`^(/en)?/blog/(${UUID_PATTERN})(?:[/?#]|$)`, 'i');
+
+// Fields a translation shares with its "ja" item; every other post field is per locale.
+const sharedFields = ['type', 'category', 'author', 'heroImage'] as const;
+
+function localizedKey(id: string, locale: Locale): string {
+  return `${id}@${locale}`;
+}
 
 const embedTargets = {
   [EmbedType.AFFILIATE_PRODUCT]: {
@@ -37,20 +51,36 @@ const markdownParser = unified()
 
 export function validateCrossReferences(
   bundle: ContentBundle,
-  context: z.core.$RefinementCtx<ContentBundle>
+  context: z.core.$RefinementCtx
 ): void {
   const report = (path: (string | number)[], message: string) => {
     context.addIssue({ code: 'custom', path, message });
   };
 
-  const identifiers = new Set<string>();
+  const localizedIdentifiers = new Set<string>();
+  for (const collection of ['posts', 'pages'] as const) {
+    bundle[collection].forEach((post, index) => {
+      const key = localizedKey(post.id, post.locale);
+      if (localizedIdentifiers.has(key)) {
+        report(
+          [collection, index, 'id'],
+          `Duplicate id "${post.id}" in locale "${post.locale}"`
+        );
+      }
+      localizedIdentifiers.add(key);
+    });
+  }
+
+  const postIds = new Set(
+    [...bundle.posts, ...bundle.pages].map((post) => post.id)
+  );
+  const identifiers = new Set(postIds);
   const items = [
-    ...(['posts', 'pages', 'media', 'affiliates'] as const).flatMap(
-      (collection) =>
-        bundle[collection].map((item, index) => ({
-          id: item.id,
-          path: [collection, index, 'id'],
-        }))
+    ...(['media', 'affiliates'] as const).flatMap((collection) =>
+      bundle[collection].map((item, index) => ({
+        id: item.id,
+        path: [collection, index, 'id'],
+      }))
     ),
     ...Object.entries(bundle.authors).map(([key, author]) => ({
       id: author.id,
@@ -69,19 +99,28 @@ export function validateCrossReferences(
   );
   const media = new Map(bundle.media.map((item) => [item.id, item]));
   const slugs = new Set<string>();
-  const unpublishedIds = new Set(
+  const publishedKeys = new Set(
     [...bundle.posts, ...bundle.pages]
-      .filter((post) => post.status !== PostStatus.PUBLISHED)
-      .map((post) => post.id)
+      .filter((post) => post.status === PostStatus.PUBLISHED)
+      .map((post) => localizedKey(post.id, post.locale))
   );
 
   for (const collection of ['posts', 'pages'] as const) {
+    const japaneseItems = new Map(
+      bundle[collection]
+        .filter((post) => post.locale === DEFAULT_LOCALE)
+        .map((post) => [post.id, post])
+    );
     bundle[collection].forEach((post, index) => {
       const path = [collection, index];
-      if (slugs.has(post.slug)) {
-        report([...path, 'slug'], `Duplicate slug "${post.slug}"`);
+      const slugKey = `${post.locale}/${post.slug}`;
+      if (slugs.has(slugKey)) {
+        report(
+          [...path, 'slug'],
+          `Duplicate slug "${post.slug}" in locale "${post.locale}"`
+        );
       }
-      slugs.add(post.slug);
+      slugs.add(slugKey);
 
       if (
         post.author !== undefined &&
@@ -96,11 +135,54 @@ export function validateCrossReferences(
         );
       }
 
+      if (post.locale !== DEFAULT_LOCALE) {
+        const japanese = japaneseItems.get(post.id);
+        if (japanese) {
+          if (
+            post.status === PostStatus.PUBLISHED &&
+            japanese.status !== PostStatus.PUBLISHED
+          ) {
+            report(
+              [...path, 'status'],
+              `The "${DEFAULT_LOCALE}" item with id "${post.id}" is not published`
+            );
+          }
+          for (const field of sharedFields) {
+            if (post[field] !== japanese[field]) {
+              report(
+                [...path, field],
+                `${field} differs from the "${DEFAULT_LOCALE}" item`
+              );
+            }
+          }
+        } else {
+          report(
+            [...path, 'locale'],
+            `No "${DEFAULT_LOCALE}" item with id "${post.id}" in ${collection}`
+          );
+        }
+      }
+
       const markdown = markdownParser.parse(post.content);
       if (post.status === PostStatus.PUBLISHED) {
         visit(markdown, ['link', 'definition'] as const, (node) => {
-          const id = blogLink.exec(node.url)?.[1]?.toLowerCase();
-          if (id && unpublishedIds.has(id)) {
+          const match = blogLink.exec(node.url);
+          const id = match?.[2]?.toLowerCase();
+          if (!id) return;
+
+          if (match?.[1]) {
+            if (!publishedKeys.has(localizedKey(id, Locale.EN))) {
+              report(
+                [...path, 'content'],
+                `Link points to content "${id}" that is not published in "${Locale.EN}"`
+              );
+            }
+            return;
+          }
+          if (
+            postIds.has(id) &&
+            !publishedKeys.has(localizedKey(id, DEFAULT_LOCALE))
+          ) {
             report(
               [...path, 'content'],
               `Link points to unpublished content "${id}"`
