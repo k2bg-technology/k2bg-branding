@@ -29,6 +29,7 @@
     "db:verify": "pnpm db:verify:up && pnpm db:verify:wait && DATABASE_URL=postgres://postgres:postgres@127.0.0.1:55432/k2bg_blog pnpm db:migrate && DATABASE_URL=postgres://postgres:postgres@127.0.0.1:55432/k2bg_blog pnpm db:pull && DATABASE_URL=postgres://postgres:postgres@127.0.0.1:55432/k2bg_blog pnpm db:check && DATABASE_URL=postgres://postgres:postgres@127.0.0.1:55432/k2bg_blog pnpm db:generate; status=$?; pnpm db:verify:down; exit $status"
   },
   "dependencies": {
+    "@aws-amplifygen3/db-js": "^1.0.0",
     "@aws-sdk/client-ses": "^3.1177.0",
     "@emotion/is-prop-valid": "^1.4.0",
     "@hcaptcha/react-hcaptcha": "^2.2.0",
