@@ -160,14 +160,20 @@ the remaining uploads continue.
 
 `PUT /api/content` validates the bundle before writing. Published articles and
 pages can link to other published bundle items or to ids outside the bundle.
-A link to an unpublished item in the bundle is rejected.
+A link to an unpublished item in the bundle is rejected. `PUT /api/content`
+accepts content bundles of format version 1 and 2 and rejects any other version
+with `422 UNSUPPORTED_FORMAT_VERSION`. A format version 1 bundle carries `ja`
+posts and pages only. A format version 2 bundle carries every locale, one item
+per post id and locale.
 
 The import checks Cloudinary for hero images of published articles and pages,
 IMAGE media, and BANNER and PRODUCT affiliate images, using each item's id as
 the public id. Media takes its file source first when both source fields are
 present. A published post that omits `heroImage` keeps its previously uploaded
 image. A required image with neither a source nor a Cloudinary asset rejects
-the bundle before any uploads or database writes.
+the bundle before any uploads or database writes. The locales of one post id
+share one hero image, so the import checks and uploads it once, for the `ja`
+item.
 
 New and changed images upload before the database transaction, with at most four
 uploads in flight. The full source URL's SHA-256 digest in the Cloudinary
@@ -184,19 +190,30 @@ concurrency group.
 The transaction uses an advisory try-lock and a 10-second per-statement
 timeout. An import returns a retryable response if the lock is already held.
 The transaction commits posts and authors, [media](./media.md),
-[affiliates](./affiliate.md), and the import audit row together. For the imported
-locale, published bundle posts take ownership of matching Notion rows and
-withdrawn Markdown posts become archived. Notion synchronization preserves
-Markdown-owned rows.
+[affiliates](./affiliate.md), and the import audit row together. The import
+replaces Markdown posts per locale: `ja` for a format version 1 bundle, every
+locale for a format version 2 bundle. In each replaced locale, published bundle
+posts take ownership of matching Notion rows, and Markdown posts absent from the
+bundle become archived, including when the bundle has no post in that locale.
+Rows of a locale outside that scope are neither read nor written. Media and
+affiliates have no locale: every import replaces them as a whole, so a format
+version 1 import archives the media and affiliates its bundle omits even when an
+`en` post embeds them. All locales, media, affiliates, and the audit row commit
+together. Notion synchronization preserves Markdown-owned rows.
 
-The response includes the post upsert and unpublish counts, the ids taken over
-from Notion, and separate upsert and archive counts for media and affiliates.
+The response includes the post upsert and unpublish counts, counted per post id
+and locale, the ids taken over from Notion, and separate upsert and archive
+counts for media and affiliates. A successful import revalidates the public post
+pages and the feed. A rejected or failed import revalidates nothing.
 
 The API reports missing images as `422 MISSING_IMAGE` and failed uploads as
 `502 IMAGE_UPLOAD_FAILED`, with the affected items and fields in `issues`.
 `503 IMPORT_DEADLINE_EXCEEDED` covers a lookup timeout or exhausted budget and
 includes the count of unstarted uploads when known. `503 IMPORT_BUSY` reports
 lock contention. The caller retries either `503` after the `Retry-After` interval.
+`issues` name a post or page as `posts/<id>@<locale>` or `pages/<id>@<locale>`
+for a format version 2 bundle and as `posts/<id>` or `pages/<id>` for a format
+version 1 bundle.
 
 ## Contracts
 
@@ -209,7 +226,7 @@ lock contention. The caller retries either `503` after the `Retry-After` interva
 | `FetchAllSlugs`                | use case              | locale, optional order direction | post id and slug list | adapter errors            |
 | `SyncPostsFromExternal`        | use case / Hono route | no body                        | sync result           | `SyncError`, adapter errors |
 | `SyncHeroImages`               | use case / Hono route | no body                        | sync result           | `SyncError`, adapter errors |
-| `ImportContentBundle`           | use case / Hono route | content bundle, commit SHA     | import counts and takeover ids | validation issues, `MissingImagesError`, `ImageUploadFailedError`, `ImportDeadlineError`, `ImportBusyError`, adapter errors |
+| `ImportContentBundle`           | use case / Hono route | content bundle (format version 1 or 2), commit SHA | import counts and takeover ids | validation issues, `MissingImagesError`, `ImageUploadFailedError`, `ImportDeadlineError`, `ImportBusyError`, adapter errors |
 
 Permission:
 
@@ -223,4 +240,4 @@ Permission:
 - Integration tests cover Drizzle repository mapping, query services, pagination, sorting, search filtering, and `MappingError` on invalid persistence data.
 - Integration tests cover locale scoping of every query and of repository find, save, and delete with two locales of one id.
 - Route tests cover API key protection and response schema behavior for sync endpoints.
-- Import tests cover takeover, withdrawal, rollback, and serialization across sessions.
+- Import tests cover takeover, withdrawal, rollback, serialization across sessions, and per-locale replacement for both bundle format versions.

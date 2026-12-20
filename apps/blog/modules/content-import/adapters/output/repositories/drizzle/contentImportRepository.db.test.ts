@@ -22,14 +22,15 @@ import {
 } from '../../../../../post/adapters/shared/testing/testDatabase';
 import { AuthorId, PostId, Slug, Title } from '../../../../../post/domain';
 import { createPost } from '../../../../../post/use-cases/shared/testing/factories';
+import type { ContentImportInput } from '../../../../use-cases/import-content-bundle/contentImportRepository';
 import { ImportBusyError } from '../../../../use-cases/shared/errors';
 import { DrizzleContentImportRepository } from './contentImportRepository';
 
 const commitSha = 'a'.repeat(40);
-const input = {
+const input: Omit<ContentImportInput, 'posts'> = {
   commitSha,
   formatVersion: 1,
-  locale: 'ja',
+  locales: ['ja'],
   authors: [],
   media: [],
   affiliates: [],
@@ -43,6 +44,14 @@ function createEmbedInput() {
   return { media: mappedMedia.media, affiliates: mappedAffiliates.affiliates };
 }
 
+function createEnglishPost() {
+  return createPost({
+    locale: 'en',
+    title: Title.create('English title'),
+    slug: Slug.create('english-slug'),
+  });
+}
+
 async function seedNotionAndMarkdownRows(
   repository: DrizzleContentImportRepository
 ) {
@@ -50,9 +59,12 @@ async function seedNotionAndMarkdownRows(
     id: PostId.create('550e8400-e29b-41d4-a716-446655440001'),
   });
   await new DrizzlePostBatchRepository(getTestDb()).upsertAll([notion], []);
-  const markdown = createPost();
-  await repository.replaceAll({ ...input, posts: [markdown] });
-  await repository.replaceAll({ ...input, locale: 'en', posts: [markdown] });
+  await repository.replaceAll({
+    ...input,
+    formatVersion: 2,
+    locales: ['ja', 'en'],
+    posts: [createPost(), createPost({ locale: 'en' })],
+  });
 }
 
 describe('DrizzleContentImportRepository', () => {
@@ -215,6 +227,83 @@ describe('DrizzleContentImportRepository', () => {
     }
   );
 
+  it('writes one row per locale for a post id carried in two locales', async () => {
+    const sut = new DrizzleContentImportRepository(getTestDb());
+
+    const { upsertedCount, unpublishedCount, takenOverPostIds } =
+      await sut.replaceAll({
+        ...input,
+        formatVersion: 2,
+        locales: ['ja', 'en'],
+        posts: [createPost(), createEnglishPost()],
+      });
+
+    expect({ upsertedCount, unpublishedCount, takenOverPostIds }).toEqual({
+      upsertedCount: 2,
+      unpublishedCount: 0,
+      takenOverPostIds: [],
+    });
+    expect(
+      await getTestDb().select().from(posts).orderBy(posts.locale)
+    ).toEqual([
+      expect.objectContaining({
+        uuid: '550e8400-e29b-41d4-a716-446655440000',
+        locale: 'en',
+        source: 'MARKDOWN',
+        status: 'PUBLISHED',
+        title: 'English title',
+        slug: 'english-slug',
+      }),
+      expect.objectContaining({
+        uuid: '550e8400-e29b-41d4-a716-446655440000',
+        locale: 'ja',
+        source: 'MARKDOWN',
+        status: 'PUBLISHED',
+        title: 'Test Post Title',
+        slug: 'test-post',
+      }),
+    ]);
+    expect(await getTestDb().select().from(contentImports)).toEqual([
+      expect.objectContaining({
+        formatVersion: 2,
+        upsertedCount: 2,
+        unpublishedCount: 0,
+      }),
+    ]);
+  });
+
+  it("archives only the withdrawn locale's row and keeps the other locale published", async () => {
+    const sut = new DrizzleContentImportRepository(getTestDb());
+    const scope: Omit<ContentImportInput, 'posts'> = {
+      ...input,
+      formatVersion: 2,
+      locales: ['ja', 'en'],
+    };
+    await sut.replaceAll({
+      ...scope,
+      posts: [createPost(), createEnglishPost()],
+    });
+
+    const result = await sut.replaceAll({ ...scope, posts: [createPost()] });
+
+    expect(result).toMatchObject({ upsertedCount: 1, unpublishedCount: 1 });
+    expect(
+      await getTestDb().select().from(posts).orderBy(posts.locale)
+    ).toEqual([
+      expect.objectContaining({
+        locale: 'en',
+        status: 'ARCHIVED',
+        source: 'MARKDOWN',
+        title: 'English title',
+      }),
+      expect.objectContaining({
+        locale: 'ja',
+        status: 'PUBLISHED',
+        title: 'Test Post Title',
+      }),
+    ]);
+  });
+
   it('does not count an already archived post on a later import', async () => {
     const sut = new DrizzleContentImportRepository(getTestDb());
     await sut.replaceAll({ ...input, posts: [createPost()] });
@@ -286,11 +375,16 @@ describe('DrizzleContentImportRepository', () => {
       sut.replaceAll({
         ...input,
         formatVersion: 1.5,
+        locales: ['ja', 'en'],
         media: embeds.media.slice(1),
         affiliates: embeds.affiliates.slice(1, 2),
         posts: [
           createPost({
             id: PostId.create('550e8400-e29b-41d4-a716-446655440002'),
+          }),
+          createPost({
+            id: PostId.create('550e8400-e29b-41d4-a716-446655440002'),
+            locale: 'en',
           }),
         ],
         authors: [

@@ -151,4 +151,54 @@ describe('contentBundleToPosts', () => {
       ],
     });
   });
+
+  it('maps each item under its own locale', () => {
+    const bundle = createBundle({
+      formatVersion: 2,
+      posts: [
+        createItem(),
+        createItem({
+          locale: 'en',
+          title: 'English post',
+          slug: 'english-post',
+        }),
+      ],
+    });
+    const sut = contentBundleToPosts;
+
+    const result = sut(bundle);
+
+    expect(result.success).toBe(true);
+    if (!result.success) throw new Error('Expected mapped posts');
+    expect(
+      result.posts.map((post) => ({
+        locale: post.locale,
+        title: post.title.getValue(),
+      }))
+    ).toEqual([
+      { locale: 'ja', title: 'File post' },
+      { locale: 'en', title: 'English post' },
+    ]);
+  });
+
+  it('names a format version 2 item by its id and locale in a domain violation', () => {
+    const bundle = createBundle({
+      formatVersion: 2,
+      posts: [createItem(), createItem({ locale: 'en', content: ' ' })],
+    });
+    const sut = contentBundleToPosts;
+
+    const result = sut(bundle);
+
+    expect(result).toEqual({
+      success: false,
+      issues: [
+        {
+          item: 'posts/550e8400-e29b-41d4-a716-446655440000@en',
+          field: '',
+          message: expect.any(String),
+        },
+      ],
+    });
+  });
 });

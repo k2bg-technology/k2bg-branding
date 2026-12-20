@@ -1,9 +1,5 @@
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
-import {
-  type ContentBundleIssue,
-  DEFAULT_LOCALE,
-  validateContentBundle,
-} from 'content-schema';
+import { type ContentBundleIssue, validateContentBundle } from 'content-schema';
 import type { Context } from 'hono';
 import { createImportContentBundleUseCase } from '../../infrastructure/di';
 import { mapContentBundle } from '../../modules/content-import/adapters/input/content-bundle/mapper';
@@ -26,8 +22,7 @@ import {
 import { ErrorResponseSchema } from '../schemas/shared';
 
 const IMPORT_BUDGET_MS = 50_000;
-// The import replaces the content of a single locale, which only format version 1 describes.
-const ACCEPTED_FORMAT_VERSION = 1;
+const ACCEPTED_FORMAT_VERSIONS: readonly unknown[] = [1, 2];
 const RETRY_AFTER_SECONDS = '5';
 
 const importContentRoute = createRoute({
@@ -138,7 +133,7 @@ contentRoutes.openapi(
       typeof input !== 'object' ||
       input === null ||
       !('formatVersion' in input) ||
-      input.formatVersion !== ACCEPTED_FORMAT_VERSION
+      !ACCEPTED_FORMAT_VERSIONS.includes(input.formatVersion)
     ) {
       return invalidContent(c, 'UNSUPPORTED_FORMAT_VERSION');
     }
@@ -154,7 +149,6 @@ contentRoutes.openapi(
         {
           commitSha,
           formatVersion: validation.bundle.formatVersion,
-          locale: DEFAULT_LOCALE,
           ...mapped.content,
           images: mapped.images,
         },

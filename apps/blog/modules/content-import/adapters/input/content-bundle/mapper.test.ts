@@ -1,4 +1,8 @@
-import { type Post, validateContentBundle } from 'content-schema';
+import {
+  type LocalizedPost,
+  type Post,
+  validateContentBundle,
+} from 'content-schema';
 import { assert, describe, expect, it } from 'vitest';
 import { bundleAffiliateItems } from '../../../../affiliate/adapters/shared/testing/bundleFixtures';
 import { bundleMediaItems } from '../../../../media/adapters/shared/testing/bundleFixtures';
@@ -157,4 +161,86 @@ describe('mapContentBundle', () => {
       ],
     });
   });
+
+  it('emits one hero image entry, keyed by the ja item, for a post published in ja and en', () => {
+    const sut = mapContentBundle;
+    const post = {
+      id: '550e8400-e29b-41d4-a716-446655440000',
+      locale: 'ja',
+      title: 'Sample article',
+      type: 'ARTICLE',
+      status: 'PUBLISHED',
+      slug: 'article',
+      excerpt: '',
+      category: 'ENGINEERING',
+      tags: [],
+      releaseDate: '2024-01-01',
+      revisionDate: '2024-01-01',
+      heroImage: 'https://example.com/hero.png',
+      content: 'Sample content',
+      createdAt: '2024-01-01T00:00:00Z',
+      updatedAt: '2024-01-01T00:00:00Z',
+    } satisfies LocalizedPost;
+    const validation = validateContentBundle({
+      formatVersion: 2,
+      posts: [post, { ...post, locale: 'en', title: 'English article' }],
+      pages: [],
+      authors: {},
+      media: [],
+      affiliates: [],
+    });
+    assert(validation.success);
+
+    const result = sut(validation.bundle);
+
+    assert(result.success);
+    expect(result.images).toEqual([
+      {
+        id: '550e8400-e29b-41d4-a716-446655440000',
+        sourceUrl: 'https://example.com/hero.png',
+        item: 'posts/550e8400-e29b-41d4-a716-446655440000@ja',
+        field: 'heroImage',
+      },
+    ]);
+  });
+
+  it.each([
+    {
+      formatVersion: 1,
+      bundle: {
+        formatVersion: 1,
+        locale: 'ja',
+        posts: [],
+        pages: [],
+        authors: {},
+        media: [],
+        affiliates: [],
+      },
+      locales: ['ja'],
+    },
+    {
+      formatVersion: 2,
+      bundle: {
+        formatVersion: 2,
+        posts: [],
+        pages: [],
+        authors: {},
+        media: [],
+        affiliates: [],
+      },
+      locales: ['ja', 'en'],
+    },
+  ])(
+    'replaces $locales for a format version $formatVersion bundle',
+    ({ bundle, locales }) => {
+      const sut = mapContentBundle;
+      const validation = validateContentBundle(bundle);
+      assert(validation.success);
+
+      const result = sut(validation.bundle);
+
+      assert(result.success);
+      expect(result.content.locales).toEqual(locales);
+    }
+  );
 });

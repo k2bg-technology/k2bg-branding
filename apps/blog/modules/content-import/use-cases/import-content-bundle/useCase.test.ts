@@ -28,7 +28,7 @@ function setup(
   const content: ContentImportInput = {
     commitSha: 'a'.repeat(40),
     formatVersion: 1,
-    locale: 'ja',
+    locales: ['ja'],
     posts: [],
     authors: [],
     media: [],

@@ -100,7 +100,6 @@ describe('Markdown bundle embeds', () => {
       {
         commitSha: 'a'.repeat(40),
         formatVersion: validation.bundle.formatVersion,
-        locale: 'ja',
         ...mapped.content,
         images: mapped.images,
       },
