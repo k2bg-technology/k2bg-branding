@@ -316,7 +316,8 @@ See `turbo.json` for the complete env list. Critical variables:
 - `NEXT_PUBLIC_H_CAPTCHA_SITE_KEY` / `H_CAPTCHA_SECRET` — CAPTCHA verification.
 - `INSTAGRAM_LONG_ACCESS_TOKEN` — Instagram integration.
 - `API_KEY` — Hono server authentication (`x-api-key` header).
-- Database connection strings for Drizzle/PostgreSQL.
+- `DATABASE_URL` — Drizzle/PostgreSQL connection string. `DATABASE_PROVIDER=amplify`
+  connects to the Amplify backend database instead (see `apps/blog/README.md`, Deployment).
 - `WAREHOUSE_PROJECT_ID` / `WAREHOUSE_LOCATION` — Observatory warehouse reads;
   `OBSERVATORY_DASHBOARDS_DIR`
   (optional) names the directory holding dashboard definition JSON files;
