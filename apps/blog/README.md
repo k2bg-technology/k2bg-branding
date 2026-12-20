@@ -471,6 +471,7 @@ apps/blog/
 │   ├── search/                # Search page
 │   ├── concept/               # Concept page
 │   └── _mail-templates/       # Email templates (Handlebars)
+├── i18n/                      # UI translations (ja, en), provider and hooks
 ├── server/                    # Hono API server
 │   ├── app.ts                 # OpenAPIHono app setup & routing
 │   ├── routes/                # Route definitions with OpenAPI metadata

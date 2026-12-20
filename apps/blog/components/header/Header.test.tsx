@@ -34,25 +34,25 @@ function getDistinctHrefsByLinkName(name: string) {
 describe('Header', () => {
   it.each(['検索を開く', 'メニューを開く', 'サイドバーを開く'])(
     'exposes a button named %s',
-    (name) => {
-      render(<Header />);
+    async (name) => {
+      render(await Header());
 
       expect(screen.getByRole('button', { name })).toBeInTheDocument();
     }
   );
 
-  it.each(LISTED_CATEGORIES)('links to the %s category', (category) => {
+  it.each(LISTED_CATEGORIES)('links to the %s category', async (category) => {
     const expectedHrefs = [`/category/${category}`];
-    render(<Header />);
+    render(await Header());
 
     const hrefs = getDistinctHrefsByLinkName(getCategoryDisplayName(category));
 
     expect(hrefs).toEqual(expectedHrefs);
   });
 
-  it('does not link to the unlisted category', () => {
+  it('does not link to the unlisted category', async () => {
     const unexpectedHref = `/category/${Category.OTHER}`;
-    render(<Header />);
+    render(await Header());
 
     const hrefs = screen
       .getAllByRole('link')
@@ -64,9 +64,9 @@ describe('Header', () => {
   it.each([
     { name: 'Concept', expectedHref: '/concept' },
     { name: 'Contact', expectedHref: '/contact' },
-  ])('links $name to $expectedHref', ({ name, expectedHref }) => {
+  ])('links $name to $expectedHref', async ({ name, expectedHref }) => {
     const expectedHrefs = [expectedHref];
-    render(<Header />);
+    render(await Header());
 
     const hrefs = getDistinctHrefsByLinkName(name);
 

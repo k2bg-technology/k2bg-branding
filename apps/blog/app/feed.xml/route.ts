@@ -1,3 +1,4 @@
+import { getTranslationsForLocale } from '../../i18n/translations';
 import { createFetchPostSummariesUseCase } from '../../infrastructure/di';
 import type { PostSummaryOutput } from '../../modules/post/use-cases';
 import { DEFAULT_LOCALE } from '../../modules/shared/locale';
@@ -12,6 +13,7 @@ export async function GET(): Promise<Response> {
   const posts = await fetchAllPublishedPostSummaries();
   const rssFeed = buildRssFeed({
     baseUrl: getBlogSiteBaseUrl(),
+    description: getTranslationsForLocale(DEFAULT_LOCALE).site.description,
     posts,
   });
 

@@ -7,12 +7,13 @@ import { CloudinaryImage } from '../../components/cloudinary-image/CloudinaryIma
 import { PageLayout } from '../../components/page-layout';
 import { ScrollToTopButton } from '../../components/scroll-to-top-button/ScrollToTopButton';
 import { Sidebar } from '../../components/sidebar/Sidebar';
+import { getTranslations } from '../../i18n/translations';
 import {
   createFetchPostSummariesUseCase,
   getDefaultOgImageUrl,
 } from '../../infrastructure/di';
 import { DEFAULT_LOCALE } from '../../modules/shared/locale';
-import { BLOG_SITE_DESCRIPTION, BLOG_SITE_NAME } from '../siteMetadata';
+import { BLOG_SITE_NAME } from '../siteMetadata';
 
 const PAGE_SIZE = 8;
 
@@ -20,38 +21,42 @@ export const revalidate = 3600;
 
 const defaultOgImageUrl = getDefaultOgImageUrl();
 
-export const metadata: Metadata = {
-  title: { absolute: BLOG_SITE_NAME },
-  description: BLOG_SITE_DESCRIPTION,
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
+export async function generateMetadata(): Promise<Metadata> {
+  const translations = await getTranslations();
+
+  return {
+    title: { absolute: BLOG_SITE_NAME },
+    description: translations.site.description,
+    robots: {
       index: true,
       follow: true,
-      'max-snippet': -1,
-      'max-image-preview': 'large',
-      'max-video-preview': -1,
+      googleBot: {
+        index: true,
+        follow: true,
+        'max-snippet': -1,
+        'max-image-preview': 'large',
+        'max-video-preview': -1,
+      },
     },
-  },
-  openGraph: {
-    title: BLOG_SITE_NAME,
-    description: BLOG_SITE_DESCRIPTION,
-    type: 'website',
-    locale: 'ja_JP',
-    siteName: BLOG_SITE_NAME,
-    images: [{ url: defaultOgImageUrl, width: 1200, height: 630 }],
-  },
-  twitter: {
-    card: 'summary_large_image',
-    title: BLOG_SITE_NAME,
-    description: BLOG_SITE_DESCRIPTION,
-    images: [defaultOgImageUrl],
-  },
-  alternates: {
-    canonical: '/blog',
-  },
-};
+    openGraph: {
+      title: BLOG_SITE_NAME,
+      description: translations.site.description,
+      type: 'website',
+      locale: 'ja_JP',
+      siteName: BLOG_SITE_NAME,
+      images: [{ url: defaultOgImageUrl, width: 1200, height: 630 }],
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: BLOG_SITE_NAME,
+      description: translations.site.description,
+      images: [defaultOgImageUrl],
+    },
+    alternates: {
+      canonical: '/blog',
+    },
+  };
+}
 
 export default async function Page() {
   const fetchPostSummaries = createFetchPostSummariesUseCase();

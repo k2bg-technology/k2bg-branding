@@ -6,10 +6,13 @@ import { fileURLToPath } from 'url';
 
 const blogDirectory = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-// Server-only data access must not enter the browser bundle.
+// Modules that work only on a Next.js server are replaced in stories:
+// server-only data access must not enter the browser bundle, and the request
+// locale exists only inside a Next.js request.
 const moduleMocks = {
   'infrastructure/di/media': '.storybook/mocks/di/media',
   'infrastructure/di/affiliate': '.storybook/mocks/di/affiliate',
+  'i18n/requestLocale': 'i18n/testing/requestLocaleStub',
 };
 
 /**

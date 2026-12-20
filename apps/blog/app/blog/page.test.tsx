@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { BLOG_SITE_DESCRIPTION, BLOG_SITE_NAME } from '../siteMetadata';
+import ja from '../../i18n/locales/ja/translation.json';
+import { BLOG_SITE_NAME } from '../siteMetadata';
 
-import { metadata } from './page';
+import { generateMetadata } from './page';
 
 const { defaultOgImageUrl } = vi.hoisted(() => ({
   defaultOgImageUrl: 'https://example.com/og.png',
@@ -14,49 +15,49 @@ vi.mock('../../infrastructure/di', () => ({
 }));
 
 describe('blog home metadata', () => {
-  it('keeps the root title template off the home page title', () => {
+  it('keeps the root title template off the home page title', async () => {
     const expectedTitle = { absolute: BLOG_SITE_NAME };
 
-    const result = metadata.title;
+    const result = (await generateMetadata()).title;
 
     expect(result).toEqual(expectedTitle);
   });
 
-  it('describes the home page with the shared site description', () => {
-    const expectedDescription = BLOG_SITE_DESCRIPTION;
+  it('describes the home page with the shared site description', async () => {
+    const expectedDescription = ja.site.description;
 
-    const result = metadata.description;
+    const result = (await generateMetadata()).description;
 
     expect(result).toBe(expectedDescription);
   });
 
-  it('shares the site name and description over Open Graph', () => {
+  it('shares the site name and description over Open Graph', async () => {
     const expectedOpenGraph = {
       title: BLOG_SITE_NAME,
-      description: BLOG_SITE_DESCRIPTION,
+      description: ja.site.description,
       siteName: BLOG_SITE_NAME,
     };
 
-    const result = metadata.openGraph;
+    const result = (await generateMetadata()).openGraph;
 
     expect(result).toMatchObject(expectedOpenGraph);
   });
 
-  it('shares the site name and description over Twitter cards', () => {
+  it('shares the site name and description over Twitter cards', async () => {
     const expectedTwitter = {
       title: BLOG_SITE_NAME,
-      description: BLOG_SITE_DESCRIPTION,
+      description: ja.site.description,
     };
 
-    const result = metadata.twitter;
+    const result = (await generateMetadata()).twitter;
 
     expect(result).toMatchObject(expectedTwitter);
   });
 
-  it('declares the blog index as its own canonical URL', () => {
+  it('declares the blog index as its own canonical URL', async () => {
     const expectedCanonical = '/blog';
 
-    const result = metadata.alternates?.canonical;
+    const result = (await generateMetadata()).alternates?.canonical;
 
     expect(result).toBe(expectedCanonical);
   });

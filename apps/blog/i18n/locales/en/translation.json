@@ -1,0 +1,155 @@
+{
+  "site": {
+    "description": "A blog about putting technology to work, even if you are not an engineer. Written by an engineer who came from outside IT, it explains programming, AI, automation, UI/UX, and more in plain language."
+  },
+  "navigation": {
+    "openSearch": "Open search",
+    "openMenu": "Open menu",
+    "openSidebar": "Open sidebar"
+  },
+  "search": {
+    "title": "Search",
+    "field": {
+      "label": "Search",
+      "placeholder": "Search"
+    }
+  },
+  "sidebar": {
+    "profile": {
+      "title": "Profile",
+      "introduction": "I work as a freelance engineer, helping teams develop web applications. My work centers on the front end and extends to UI/UX improvement and data analysis.",
+      "about": "On this blog, I share the IT knowledge and services that have actually helped me, along with simple automation and life hacks anyone can try. I aim to offer clear, practical hints that make you think, \"I could do that.\""
+    },
+    "instagram": {
+      "empty": "No new posts"
+    },
+    "share": {
+      "title": "Share"
+    }
+  },
+  "articles": {
+    "empty": "No matching articles were found."
+  },
+  "pagination": {
+    "previous": "Previous page",
+    "next": "Next page"
+  },
+  "tableOfContents": {
+    "label": "Table of contents",
+    "open": "Open table of contents",
+    "close": "Close table of contents"
+  },
+  "scrollToTop": {
+    "label": "Back to top"
+  },
+  "category": {
+    "descriptions": {
+      "ENGINEERING": "Articles on programming, software design, developer tools, and automation. Written by an engineer who came from outside IT, they cover the basics through to practice without leaning on jargon.",
+      "DESIGN": "Articles on UI/UX, design systems, and human-centered design. From an engineer's point of view, they explain how to think through and build products that are easy to use, from the basics through to practice.",
+      "DATA_SCIENCE": "Articles on data analysis, visualization, and data-driven decision making. They explain how to organize the data you collect, read it, and turn it into decisions, in a form you can use at work.",
+      "LIFE_STYLE": "Articles on bringing technology into everyday life and work. Drawing on the author's own experience, they share ideas and techniques for turning daily routines into systems that free up time."
+    }
+  },
+  "concept": {
+    "title": "Concept",
+    "description": "An introduction to the concept behind {siteName}."
+  },
+  "contact": {
+    "title": "Contact",
+    "description": "Send an inquiry to {siteName} from this page.",
+    "heading": "Contact",
+    "introduction": "Please fill in the required fields and press the Send button. A reply may take a few days, but I will respond as soon as I can, so feel free to get in touch. I can take on remote work for about 1–2 hours on weekdays and about 3 hours on weekends and holidays.",
+    "notes": {
+      "hours": "* Please note that on weekdays I am available only outside 9:00–20:00 (JST).",
+      "availability": "* Depending on the project, I may not be able to take it on, so please get in touch to discuss it."
+    },
+    "form": {
+      "name": {
+        "label": "Name",
+        "placeholder": "Name"
+      },
+      "email": {
+        "label": "Email",
+        "placeholder": "Email"
+      },
+      "message": {
+        "label": "Message",
+        "placeholder": "Message"
+      },
+      "submit": "Send",
+      "reset": "Reset",
+      "captchaRequired": "Please complete the verification.",
+      "success": "Your message has been sent",
+      "failure": "Failed to send. Please try again",
+      "rateLimitExceeded": "You have reached the submission limit. Please try again later.",
+      "validation": {
+        "nameRequired": "Please enter your name",
+        "emailRequired": "Please enter your email address",
+        "emailInvalid": "Please enter a valid email address",
+        "messageRequired": "Please enter a message",
+        "messageTooLong": "Please keep your message within {max} characters"
+      }
+    }
+  },
+  "error": {
+    "notFound": {
+      "title": "Page not found",
+      "description": "The page could not be found. Check the URL or return to the home page."
+    },
+    "page": {
+      "title": "An error occurred",
+      "description": "There was a problem loading the page. Please try again."
+    },
+    "global": {
+      "title": "An unexpected error occurred",
+      "description": "We're sorry. A server error occurred. Please wait a while and try again."
+    },
+    "content": {
+      "reload": "Reload",
+      "backToHome": "Back to home",
+      "contactHint": "If the problem persists, please contact us.",
+      "showDetails": "Show error details"
+    }
+  },
+  "login": {
+    "title": "Log in",
+    "heading": "Log in",
+    "introduction": "Log in to the admin area",
+    "form": {
+      "email": {
+        "label": "Email address"
+      },
+      "password": {
+        "label": "Password"
+      },
+      "submit": "Log in",
+      "failure": "The email address or password is incorrect",
+      "validation": {
+        "emailRequired": "Please enter your email address",
+        "emailInvalid": "Please enter a valid email address",
+        "passwordRequired": "Please enter your password"
+      }
+    }
+  },
+  "settings": {
+    "title": "Settings",
+    "heading": "Settings",
+    "loggedInAs": "Logged in as {email}",
+    "logout": "Log out",
+    "sync": {
+      "heading": "Manual sync",
+      "introduction": "Import articles and images from external sources.",
+      "posts": {
+        "trigger": "Sync articles from Notion",
+        "success": "Articles synced ({count})",
+        "failure": "Failed to sync articles. Please try again"
+      },
+      "heroImages": {
+        "trigger": "Sync images from Cloudinary",
+        "success": "Images synced ({count})",
+        "partialSuccess": "Images synced ({count}, {failedCount} failed)",
+        "failure": "Failed to sync images. Please try again"
+      }
+    }
+  }
+}

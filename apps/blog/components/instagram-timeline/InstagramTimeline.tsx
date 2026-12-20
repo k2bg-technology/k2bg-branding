@@ -1,6 +1,7 @@
 import Image from 'next/image';
 import Link from 'next/link';
 
+import { getTranslations } from '../../i18n/translations';
 import { createFetchFeedUseCase } from '../../infrastructure/di/social-feed';
 import { socialFeedLogger } from '../../modules/social-feed/adapters/shared/logger';
 
@@ -20,10 +21,12 @@ export async function InstagramTimeline() {
   }
 
   if (posts.length === 0) {
+    const translations = await getTranslations();
+
     return (
       <div className="p-spacious rounded-lg bg-base-white/50">
         <p className="text-body-r-sm leading-body-r-sm text-base-black">
-          新規投稿はありません
+          {translations.sidebar.instagram.empty}
         </p>
       </div>
     );

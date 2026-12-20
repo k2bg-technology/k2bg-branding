@@ -1,6 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { renderWithI18n } from '../../i18n/testing/renderWithI18n';
 
 import type { TocHeading } from './extractHeadings';
 import { TableOfContents } from './TableOfContents';
@@ -101,13 +103,13 @@ describe('TableOfContents', () => {
   });
 
   it('returns null when headings array is empty', () => {
-    const { container } = render(<TableOfContents headings={[]} />);
+    const { container } = renderWithI18n(<TableOfContents headings={[]} />);
 
     expect(container.innerHTML).toBe('');
   });
 
   it('renders toggle button with list-bullet icon when collapsed', () => {
-    render(<TableOfContents headings={headings} />);
+    renderWithI18n(<TableOfContents headings={headings} />);
 
     expect(
       screen.getByRole('button', { name: '目次を開く' })
@@ -118,7 +120,7 @@ describe('TableOfContents', () => {
   it('expands panel and shows headings when button is clicked', async () => {
     const user = userEvent.setup();
 
-    render(<TableOfContents headings={headings} />);
+    renderWithI18n(<TableOfContents headings={headings} />);
 
     await user.click(screen.getByRole('button', { name: '目次を開く' }));
 
@@ -133,7 +135,7 @@ describe('TableOfContents', () => {
   it('updates aria-expanded when toggled', async () => {
     const user = userEvent.setup();
 
-    render(<TableOfContents headings={headings} />);
+    renderWithI18n(<TableOfContents headings={headings} />);
     const button = screen.getByRole('button', { name: '目次を開く' });
 
     expect(button).toHaveAttribute('aria-expanded', 'false');
@@ -146,7 +148,7 @@ describe('TableOfContents', () => {
 
   it('scrolls to the heading when a heading is clicked', async () => {
     const user = userEvent.setup();
-    render(
+    renderWithI18n(
       <>
         <h2 id="conclusion">Article conclusion</h2>
         <TableOfContents headings={headings} />

@@ -3,21 +3,26 @@
 import { useMutation } from '@tanstack/react-query';
 import { Button, useToast } from 'ui';
 
+import { formatMessage } from '../../i18n/formatMessage';
+import { useTranslations } from '../../i18n/I18nProvider';
+
 import { syncHeroImagesAction, syncPostsAction } from './syncActions';
 
 export function SyncTriggers() {
+  const translations = useTranslations().settings.sync;
   const { toast } = useToast();
 
   const syncPosts = useMutation({
     mutationKey: ['sync-posts'],
     mutationFn: syncPostsAction,
     onSuccess: (result) => {
-      toast.success(`記事を同期しました（${result.count}件）`, {
-        closeButton: true,
-      });
+      toast.success(
+        formatMessage(translations.posts.success, { count: result.count }),
+        { closeButton: true }
+      );
     },
     onError: () => {
-      toast.error('記事の同期に失敗しました。もう一度お試しください', {
+      toast.error(translations.posts.failure, {
         closeButton: true,
       });
     },
@@ -29,12 +34,17 @@ export function SyncTriggers() {
     onSuccess: (result) => {
       const message =
         result.failedCount > 0
-          ? `画像を同期しました（${result.count}件、失敗${result.failedCount}件）`
-          : `画像を同期しました（${result.count}件）`;
+          ? formatMessage(translations.heroImages.partialSuccess, {
+              count: result.count,
+              failedCount: result.failedCount,
+            })
+          : formatMessage(translations.heroImages.success, {
+              count: result.count,
+            });
       toast.success(message, { closeButton: true });
     },
     onError: () => {
-      toast.error('画像の同期に失敗しました。もう一度お試しください', {
+      toast.error(translations.heroImages.failure, {
         closeButton: true,
       });
     },
@@ -43,10 +53,10 @@ export function SyncTriggers() {
   return (
     <section className="flex w-full flex-col gap-normal">
       <h2 className="text-heading-4 leading-heading-4 font-bold text-base-black">
-        手動同期
+        {translations.heading}
       </h2>
       <p className="text-body-r-sm text-neutral-600">
-        外部ソースから記事と画像を取り込みます。
+        {translations.introduction}
       </p>
       <div className="flex flex-col gap-4 sm:flex-row">
         <Button
@@ -55,7 +65,7 @@ export function SyncTriggers() {
           onClick={() => syncPosts.mutate()}
           disabled={syncPosts.isPending}
         >
-          Notionから記事を同期
+          {translations.posts.trigger}
         </Button>
         <Button
           color="dark"
@@ -63,7 +73,7 @@ export function SyncTriggers() {
           onClick={() => syncHeroImages.mutate()}
           disabled={syncHeroImages.isPending}
         >
-          Cloudinaryから画像を同期
+          {translations.heroImages.trigger}
         </Button>
       </div>
     </section>

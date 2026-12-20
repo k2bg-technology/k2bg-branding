@@ -291,7 +291,9 @@ export const postSchema = z.object({ id: z.string(), title: z.string() })
   ("What Needs a Test" and "Retaining, Improving, Moving, and Deleting Tests").
 - Run before pushing: `pnpm typecheck && pnpm lint && pnpm test` (or scope via `pnpm -F blog test`).
 
-## Internationalization (Portfolio App)
+## Internationalization
+
+Portfolio:
 
 ```typescript
 const { lang } = await params;
@@ -304,6 +306,11 @@ fallback `ja`); routes are nested under `app/[lang]/`. Add new translation keys 
 locale files (`apps/portfolio/i18n/locales/{ja,en}/translation.json`). Detailed
 conventions: `.claude/rules/portfolio-i18n-guidelines.md`. (react-i18next is used only by
 the Storybook docs in `packages/ui`.)
+
+Blog: UI text lives in `ja` / `en` translation files under `apps/blog/i18n/`, with no i18n
+library. Server Components read it with `getTranslations()`; Client Components read it with
+`useTranslations()` under the root layout's `I18nProvider`. Detailed conventions:
+`.claude/rules/blog-i18n-guidelines.md`.
 
 ## Environment Variables
 

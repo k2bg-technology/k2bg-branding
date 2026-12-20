@@ -6,10 +6,13 @@ import { useRouter } from 'next/navigation';
 import { useForm } from 'react-hook-form';
 import { Button, Form, useToast } from 'ui';
 
+import { useTranslations } from '../../i18n/I18nProvider';
 import { authClient } from '../../infrastructure/auth/auth-client';
-import { type LoginInput, loginSchema } from './loginSchema';
+
+import { createLoginSchema, type LoginInput } from './loginSchema';
 
 export function LoginForm() {
+  const translations = useTranslations();
   const router = useRouter();
   const { toast } = useToast();
 
@@ -18,7 +21,9 @@ export function LoginForm() {
     handleSubmit,
     formState: { errors },
   } = useForm({
-    resolver: zodResolver(loginSchema),
+    resolver: zodResolver(
+      createLoginSchema(translations.login.form.validation)
+    ),
     defaultValues: { email: '', password: '' },
     mode: 'onChange',
   });
@@ -37,7 +42,7 @@ export function LoginForm() {
       router.push('/settings');
     },
     onError: () => {
-      toast.error('メールアドレスまたはパスワードが正しくありません', {
+      toast.error(translations.login.form.failure, {
         closeButton: true,
       });
     },
@@ -47,10 +52,10 @@ export function LoginForm() {
     <div className="flex w-full max-w-[400px] flex-col gap-6 rounded-lg border border-base-light bg-white p-8">
       <div className="flex flex-col gap-condensed">
         <h1 className="text-heading-3 leading-heading-3 font-bold text-base-black">
-          ログイン
+          {translations.login.heading}
         </h1>
         <p className="text-body-r-sm text-neutral-600">
-          管理画面にログインします
+          {translations.login.introduction}
         </p>
       </div>
       <form
@@ -61,7 +66,9 @@ export function LoginForm() {
         <div className="flex flex-col gap-6">
           <div className="flex flex-col gap-normal">
             <Form.Field error={!!errors.email}>
-              <Form.Label htmlFor="email">メールアドレス</Form.Label>
+              <Form.Label htmlFor="email">
+                {translations.login.form.email.label}
+              </Form.Label>
               <Form.Input
                 {...register('email')}
                 type="email"
@@ -76,7 +83,9 @@ export function LoginForm() {
           </div>
           <div className="flex flex-col gap-normal">
             <Form.Field error={!!errors.password}>
-              <Form.Label htmlFor="password">パスワード</Form.Label>
+              <Form.Label htmlFor="password">
+                {translations.login.form.password.label}
+              </Form.Label>
               <Form.Input
                 {...register('password')}
                 type="password"
@@ -96,7 +105,7 @@ export function LoginForm() {
           className="w-full"
           disabled={login.isPending}
         >
-          ログイン
+          {translations.login.form.submit}
         </Button>
       </form>
     </div>

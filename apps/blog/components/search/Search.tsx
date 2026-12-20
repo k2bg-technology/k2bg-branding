@@ -4,13 +4,10 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Form, Icon } from 'ui';
 import { useDebouncedCallback } from 'use-debounce';
 
-interface Props {
-  placeholder: string;
-}
+import { useTranslations } from '../../i18n/I18nProvider';
 
-export function Search(props: Props) {
-  const { placeholder } = props;
-
+export function Search() {
+  const translations = useTranslations();
   const searchParams = useSearchParams();
   const { replace } = useRouter();
 
@@ -28,13 +25,13 @@ export function Search(props: Props) {
   return (
     <div className="relative flex">
       <Form.Label htmlFor="search" className="sr-only">
-        検索
+        {translations.search.field.label}
       </Form.Label>
       <Form.Input
         id="search"
         type="search"
         startAdornment={<Icon name="magnifying-glass" width={20} height={20} />}
-        placeholder={placeholder}
+        placeholder={translations.search.field.placeholder}
         onChange={(e) => {
           handleSearch(e.target.value);
         }}

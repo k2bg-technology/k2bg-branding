@@ -1,12 +1,17 @@
 import type { PostSummaryOutput } from '../../modules/post/use-cases';
-import { BLOG_SITE_DESCRIPTION, BLOG_SITE_NAME } from '../siteMetadata';
+import { BLOG_SITE_NAME } from '../siteMetadata';
 
 interface RssFeedOptions {
   baseUrl: string;
+  description: string;
   posts: PostSummaryOutput[];
 }
 
-export function buildRssFeed({ baseUrl, posts }: RssFeedOptions): string {
+export function buildRssFeed({
+  baseUrl,
+  description,
+  posts,
+}: RssFeedOptions): string {
   const normalizedBaseUrl = baseUrl.replace(/\/$/, '');
   const items = posts.map((post) => buildRssItem(post, normalizedBaseUrl));
 
@@ -16,7 +21,7 @@ export function buildRssFeed({ baseUrl, posts }: RssFeedOptions): string {
     '<channel>',
     `<title>${escapeXml(BLOG_SITE_NAME)}</title>`,
     `<link>${escapeXml(`${normalizedBaseUrl}/blog`)}</link>`,
-    `<description>${escapeXml(BLOG_SITE_DESCRIPTION)}</description>`,
+    `<description>${escapeXml(description)}</description>`,
     '<language>ja</language>',
     `<lastBuildDate>${new Date().toUTCString()}</lastBuildDate>`,
     ...items,

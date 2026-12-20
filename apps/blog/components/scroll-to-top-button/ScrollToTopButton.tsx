@@ -3,9 +3,12 @@
 import { AnimatePresence, motion } from 'motion/react';
 import { Button, Icon } from 'ui';
 
+import { useTranslations } from '../../i18n/I18nProvider';
+
 import { useScrollToTop } from './useScrollToTop';
 
 export function ScrollToTopButton() {
+  const translations = useTranslations();
   const { isVisible, scrollToTop } = useScrollToTop();
 
   return (
@@ -21,7 +24,7 @@ export function ScrollToTopButton() {
             size="icon"
             color="dark"
             onClick={scrollToTop}
-            aria-label="ページの先頭へ戻る"
+            aria-label={translations.scrollToTop.label}
           >
             <Icon name="chevron-up" color="var(--color-white)" />
           </Button>

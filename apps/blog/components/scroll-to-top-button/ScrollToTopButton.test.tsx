@@ -1,6 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { renderWithI18n } from '../../i18n/testing/renderWithI18n';
 
 import { ScrollToTopButton } from './ScrollToTopButton';
 
@@ -47,7 +49,7 @@ describe('ScrollToTopButton', () => {
   it('does not render button when isVisible is false', () => {
     mockIsVisible = false;
 
-    render(<ScrollToTopButton />);
+    renderWithI18n(<ScrollToTopButton />);
 
     expect(
       screen.queryByRole('button', { name: 'ページの先頭へ戻る' })
@@ -57,7 +59,7 @@ describe('ScrollToTopButton', () => {
   it('renders button when isVisible is true', () => {
     mockIsVisible = true;
 
-    render(<ScrollToTopButton />);
+    renderWithI18n(<ScrollToTopButton />);
 
     expect(
       screen.getByRole('button', { name: 'ページの先頭へ戻る' })
@@ -68,7 +70,7 @@ describe('ScrollToTopButton', () => {
     mockIsVisible = true;
     const user = userEvent.setup();
 
-    render(<ScrollToTopButton />);
+    renderWithI18n(<ScrollToTopButton />);
 
     await user.click(
       screen.getByRole('button', { name: 'ページの先頭へ戻る' })
@@ -80,7 +82,7 @@ describe('ScrollToTopButton', () => {
   it('renders chevron-up icon', () => {
     mockIsVisible = true;
 
-    render(<ScrollToTopButton />);
+    renderWithI18n(<ScrollToTopButton />);
 
     expect(screen.getByTestId('icon-chevron-up')).toBeInTheDocument();
   });

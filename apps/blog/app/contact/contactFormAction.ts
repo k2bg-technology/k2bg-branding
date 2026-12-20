@@ -5,17 +5,17 @@ import { createHash } from 'node:crypto';
 import { verify } from 'hcaptcha';
 import { headers } from 'next/headers';
 
+import { DEFAULT_LOCALE } from '../../i18n/settings';
+import { getTranslationsForLocale } from '../../i18n/translations';
 import {
   createEnforceContactRateLimitUseCase,
   createSendEmailUseCase,
 } from '../../infrastructure/di';
 import { contactLogger } from '../../modules/contact/adapters/shared';
 import { ContactRateLimitExceededError } from '../../modules/contact/use-cases';
-import { type Contact, contactSchema } from './contactSchema';
+import { type Contact, createContactSchema } from './contactSchema';
 
 const UNKNOWN_CLIENT_IP = 'unknown';
-const RATE_LIMIT_EXCEEDED_MESSAGE =
-  '送信回数の上限に達しました。しばらくしてからお試しください。';
 
 function hashClientIp(clientIp: string) {
   return createHash('sha256').update(clientIp).digest('hex');
@@ -35,8 +35,11 @@ export async function contactFormAction(
   }
 ): Promise<null> {
   const { token, ...visitor } = data;
+  const translations = getTranslationsForLocale(DEFAULT_LOCALE).contact.form;
 
-  const validatedFields = contactSchema.safeParse(visitor);
+  const validatedFields = createContactSchema(
+    translations.validation
+  ).safeParse(visitor);
 
   if (!validatedFields.success) {
     throw new Error(
@@ -51,7 +54,7 @@ export async function contactFormAction(
     });
   } catch (error) {
     if (error instanceof ContactRateLimitExceededError) {
-      throw new Error(RATE_LIMIT_EXCEEDED_MESSAGE);
+      throw new Error(translations.rateLimitExceeded);
     }
     throw error;
   }

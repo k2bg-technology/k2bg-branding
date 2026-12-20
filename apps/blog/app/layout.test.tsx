@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { metadata } from './layout';
-import { BLOG_SITE_DESCRIPTION, BLOG_SITE_NAME } from './siteMetadata';
+import ja from '../i18n/locales/ja/translation.json';
+import { generateMetadata } from './layout';
+import { BLOG_SITE_NAME } from './siteMetadata';
 
 const { defaultOgImageUrl } = vi.hoisted(() => ({
   defaultOgImageUrl: 'https://example.com/og.png',
@@ -15,21 +16,21 @@ describe('root layout metadata', () => {
     vi.unstubAllEnvs();
   });
 
-  it('uses the site name as the default title and as the title template', () => {
+  it('uses the site name as the default title and as the title template', async () => {
     const expectedTitle = {
       default: BLOG_SITE_NAME,
       template: `%s | ${BLOG_SITE_NAME}`,
     };
 
-    const result = metadata.title;
+    const result = (await generateMetadata()).title;
 
     expect(result).toEqual(expectedTitle);
   });
 
-  it('describes the site with the shared site description', () => {
-    const expectedDescription = BLOG_SITE_DESCRIPTION;
+  it('describes the site with the shared site description', async () => {
+    const expectedDescription = ja.site.description;
 
-    const result = metadata.description;
+    const result = (await generateMetadata()).description;
 
     expect(result).toBe(expectedDescription);
   });
@@ -38,55 +39,58 @@ describe('root layout metadata', () => {
     vi.stubEnv('BLOG_SITE_BASE_URL', 'https://blog.example.test/');
     vi.resetModules();
 
-    const { metadata: configuredMetadata } = await import('./layout');
+    const { generateMetadata: generateConfiguredMetadata } = await import(
+      './layout'
+    );
+    const configuredMetadata = await generateConfiguredMetadata();
 
     expect(String(configuredMetadata.metadataBase)).toBe(
       'https://blog.example.test/'
     );
   });
 
-  it('shares the site name, description and default image over Open Graph', () => {
+  it('shares the site name, description and default image over Open Graph', async () => {
     const expectedOpenGraph = {
       title: BLOG_SITE_NAME,
-      description: BLOG_SITE_DESCRIPTION,
+      description: ja.site.description,
       siteName: BLOG_SITE_NAME,
       type: 'website',
       locale: 'ja_JP',
       images: [{ url: defaultOgImageUrl, width: 1200, height: 630 }],
     };
 
-    const result = metadata.openGraph;
+    const result = (await generateMetadata()).openGraph;
 
     expect(result).toMatchObject(expectedOpenGraph);
   });
 
-  it('shares the site name, description and default image over Twitter cards', () => {
+  it('shares the site name, description and default image over Twitter cards', async () => {
     const expectedTwitter = {
       card: 'summary_large_image',
       title: BLOG_SITE_NAME,
-      description: BLOG_SITE_DESCRIPTION,
+      description: ja.site.description,
       images: [defaultOgImageUrl],
     };
 
-    const result = metadata.twitter;
+    const result = (await generateMetadata()).twitter;
 
     expect(result).toMatchObject(expectedTwitter);
   });
 
-  it('points browsers at the favicon', () => {
+  it('points browsers at the favicon', async () => {
     const expectedIcons = { icon: '/favicon.ico' };
 
-    const result = metadata.icons;
+    const result = (await generateMetadata()).icons;
 
     expect(result).toEqual(expectedIcons);
   });
 
-  it('advertises the RSS feed as an alternate representation', () => {
+  it('advertises the RSS feed as an alternate representation', async () => {
     const expectedAlternates = {
       types: { 'application/rss+xml': '/feed.xml' },
     };
 
-    const result = metadata.alternates;
+    const result = (await generateMetadata()).alternates;
 
     expect(result).toMatchObject(expectedAlternates);
   });

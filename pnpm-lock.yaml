@@ -144,6 +144,9 @@ importers:
       remark-gfm:
         specifier: ^4.0.1
         version: 4.0.1
+      server-only:
+        specifier: ^0.0.1
+        version: 0.0.1
       ui:
         specifier: workspace:*
         version: link:../../packages/ui
