@@ -49,6 +49,7 @@ Other concerns keep their own owners:
 | General TypeScript and function splitting | `.claude/rules/code-style.md` |
 | App-specific error translation and fallback | `.claude/rules/error-handling-guidelines.md` |
 | Portfolio dictionary flow | `.claude/rules/portfolio-i18n-guidelines.md` |
+| Blog translation flow (provider and hooks) | `.claude/rules/blog-i18n-guidelines.md` |
 | Video primitives (outside this skill) | `.claude/rules/remotion-template-guidelines.md` |
 
 ## Review Checklist

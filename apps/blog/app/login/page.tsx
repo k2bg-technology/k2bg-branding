@@ -1,13 +1,18 @@
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 
+import { getTranslations } from '../../i18n/translations';
 import { getSession } from '../../infrastructure/auth/getSession';
 import { LoginForm } from './LoginForm';
 
-export const metadata: Metadata = {
-  title: 'ログイン',
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const translations = await getTranslations();
+
+  return {
+    title: translations.login.title,
+    robots: { index: false, follow: false },
+  };
+}
 
 export default async function LoginPage() {
   const session = await getSession();

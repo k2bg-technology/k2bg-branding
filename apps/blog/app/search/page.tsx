@@ -6,6 +6,7 @@ import { Articles } from '../../components/articles/Articles';
 import { ArticlesSkeleton } from '../../components/articles/ArticlesSkeleton';
 import { PageLayout } from '../../components/page-layout';
 import { ScrollToTopButton } from '../../components/scroll-to-top-button/ScrollToTopButton';
+import { getTranslations } from '../../i18n/translations';
 import { createSearchPostSummariesUseCase } from '../../infrastructure/di';
 import { postLogger } from '../../modules/post/adapters/shared/logger';
 import { UseCaseError } from '../../modules/post/use-cases/shared';
@@ -18,12 +19,16 @@ const searchParamsSchema = z.object({
   query: z.union([z.string(), z.array(z.string())]).default(''),
 });
 
-export const metadata: Metadata = {
-  title: '検索ページ',
-  robots: {
-    index: false,
-  },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const translations = await getTranslations();
+
+  return {
+    title: translations.search.title,
+    robots: {
+      index: false,
+    },
+  };
+}
 
 export default async function Page({ searchParams }: PageProps<'/search'>) {
   const { query, page } = searchParamsSchema.parse(await searchParams);

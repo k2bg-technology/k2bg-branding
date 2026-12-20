@@ -1,6 +1,8 @@
 /** @vitest-environment node */
 import { renderToReadableStream } from 'react-dom/server';
 import { describe, expect, it, vi } from 'vitest';
+import { I18nProvider } from '../../i18n/I18nProvider';
+import ja from '../../i18n/locales/ja/translation.json';
 import { SearchPostSummaries } from '../../modules/post/use-cases/query/search-post-summaries/useCase';
 import { createPostSummaryOutput } from '../../modules/post/use-cases/shared/testing/factories';
 
@@ -28,11 +30,16 @@ async function renderPage(
     params: Promise.resolve({}),
     searchParams: Promise.resolve(searchParameters),
   });
-  const stream = await renderToReadableStream(page, {
-    onError: (error) => {
-      errors.push(error);
-    },
-  });
+  const stream = await renderToReadableStream(
+    <I18nProvider locale="ja" translations={ja}>
+      {page}
+    </I18nProvider>,
+    {
+      onError: (error) => {
+        errors.push(error);
+      },
+    }
+  );
   await stream.allReady;
   const markup = await new Response(stream).text();
 

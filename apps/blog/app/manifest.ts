@@ -1,16 +1,14 @@
 import type { MetadataRoute } from 'next';
 
-import {
-  BLOG_SITE_DESCRIPTION,
-  BLOG_SITE_NAME,
-  BLOG_THEME_COLOR,
-} from './siteMetadata';
+import { DEFAULT_LOCALE } from '../i18n/settings';
+import { getTranslationsForLocale } from '../i18n/translations';
+import { BLOG_SITE_NAME, BLOG_THEME_COLOR } from './siteMetadata';
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
     name: BLOG_SITE_NAME,
     short_name: 'K2.B.G Blog',
-    description: BLOG_SITE_DESCRIPTION,
+    description: getTranslationsForLocale(DEFAULT_LOCALE).site.description,
     lang: 'ja',
     start_url: '/blog',
     scope: '/',

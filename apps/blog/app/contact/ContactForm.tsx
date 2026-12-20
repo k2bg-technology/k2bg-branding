@@ -6,10 +6,14 @@ import { useMutation } from '@tanstack/react-query';
 import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Button, Form, useToast } from 'ui';
+
+import { useTranslations } from '../../i18n/I18nProvider';
+
 import { contactFormAction } from './contactFormAction';
-import { contactSchema } from './contactSchema';
+import { createContactSchema } from './contactSchema';
 
 export function ContactForm() {
+  const translations = useTranslations().contact.form;
   const captchaRef = useRef<HCaptcha>(null);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const { toast } = useToast();
@@ -26,7 +30,7 @@ export function ContactForm() {
     reset,
     formState: { errors },
   } = useForm({
-    resolver: zodResolver(contactSchema),
+    resolver: zodResolver(createContactSchema(translations.validation)),
     defaultValues,
     mode: 'onChange',
   });
@@ -35,12 +39,12 @@ export function ContactForm() {
     mutationKey: ['contact'],
     mutationFn: contactFormAction,
     onSuccess: () => {
-      toast.success('メールを送信しました', {
+      toast.success(translations.success, {
         closeButton: true,
       });
     },
     onError: () => {
-      toast.error('送信に失敗しました。もう一度お試しください', {
+      toast.error(translations.failure, {
         closeButton: true,
       });
     },
@@ -64,7 +68,7 @@ export function ContactForm() {
       className="flex flex-col gap-spacious h-full md:gap-spacious"
       onSubmit={handleSubmit((visitor) => {
         if (!captchaToken) {
-          alert('認証を完了してください。');
+          alert(translations.captchaRequired);
 
           return;
         }
@@ -82,14 +86,14 @@ export function ContactForm() {
               className="text-body-r-md leading-body-r-md text-base-black font-bold"
               htmlFor="name"
             >
-              お名前
+              {translations.name.label}
             </Form.Label>
             <Form.Input
               {...register('name')}
               type="text"
               name="name"
               id="name"
-              placeholder="お名前"
+              placeholder={translations.name.placeholder}
               required
               error={!!errors.name}
             />
@@ -104,14 +108,14 @@ export function ContactForm() {
               className="text-body-r-md leading-body-r-md text-base-black font-bold"
               htmlFor="email"
             >
-              Eメール
+              {translations.email.label}
             </Form.Label>
             <Form.Input
               {...register('email')}
               type="email"
               name="email"
               id="email"
-              placeholder="Eメール"
+              placeholder={translations.email.placeholder}
               required
               error={!!errors.email}
             />
@@ -127,14 +131,14 @@ export function ContactForm() {
             className="text-body-r-md leading-body-r-md text-base-black font-bold"
             htmlFor="message"
           >
-            メッセージ
+            {translations.message.label}
           </Form.Label>
           <Form.Textarea
             {...register('message')}
             name="message"
             id="message"
             rows={4}
-            placeholder="メッセージ"
+            placeholder={translations.message.placeholder}
             required
             className="min-h-[4lh] max-h-[15lh]"
             error={!!errors.message}
@@ -159,7 +163,7 @@ export function ContactForm() {
             variant="outline"
             disabled={sendContact.isPending || !captchaToken}
           >
-            送信
+            {translations.submit}
           </Button>
         </li>
         <li>
@@ -169,7 +173,7 @@ export function ContactForm() {
             variant="outline"
             onClick={() => reset()}
           >
-            リセット
+            {translations.reset}
           </Button>
         </li>
       </ul>

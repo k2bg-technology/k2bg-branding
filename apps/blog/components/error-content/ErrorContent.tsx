@@ -4,6 +4,8 @@ import { motion } from 'motion/react';
 import Link from 'next/link';
 import { Button, buttonVariants } from 'ui';
 
+import { useTranslations } from '../../i18n/I18nProvider';
+
 const isDev = process.env.NODE_ENV === 'development';
 
 import {
@@ -30,6 +32,8 @@ export function ErrorContent({
   error,
   reset,
 }: Props) {
+  const translations = useTranslations();
+
   return (
     <>
       <StaticNoise opacity={0.04} />
@@ -82,7 +86,7 @@ export function ErrorContent({
           transition={{ delay: 0.7, duration: 0.6 }}
         >
           <Button variant="outline" color="dark" size="lg" onClick={reset}>
-            再読み込み
+            {translations.error.content.reload}
           </Button>
           <Link
             href="/"
@@ -92,7 +96,7 @@ export function ErrorContent({
               size: 'lg',
             })}
           >
-            ホームに戻る
+            {translations.error.content.backToHome}
           </Link>
         </motion.div>
 
@@ -102,7 +106,7 @@ export function ErrorContent({
           animate={{ opacity: 0.6 }}
           transition={{ delay: 1, duration: 0.6 }}
         >
-          問題が解決しない場合は、お手数ですがお問い合わせください。
+          {translations.error.content.contactHint}
         </motion.p>
 
         {isDev && error && (
@@ -113,7 +117,7 @@ export function ErrorContent({
             transition={{ delay: 0.9, duration: 0.6 }}
           >
             <summary className="cursor-pointer text-body-r-sm text-base-default">
-              エラー詳細を表示
+              {translations.error.content.showDetails}
             </summary>
             <div className="mt-2 overflow-x-auto rounded-md bg-base-light p-4">
               <p className="text-body-b-sm text-base-black">

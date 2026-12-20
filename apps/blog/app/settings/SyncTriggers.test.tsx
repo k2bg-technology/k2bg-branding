@@ -1,7 +1,9 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { render, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { renderWithI18n } from '../../i18n/testing/renderWithI18n';
 
 import { SyncTriggers } from './SyncTriggers';
 
@@ -33,7 +35,7 @@ function renderSyncTriggers() {
     defaultOptions: { mutations: { retry: false }, queries: { retry: false } },
   });
 
-  return render(
+  return renderWithI18n(
     <QueryClientProvider client={queryClient}>
       <SyncTriggers />
     </QueryClientProvider>
@@ -90,6 +92,27 @@ describe('SyncTriggers', () => {
     await waitFor(() =>
       expect(mockToastSuccess).toHaveBeenCalledWith(
         '画像を同期しました（4件、失敗1件）',
+        expect.anything()
+      )
+    );
+  });
+
+  it('reports only the synced count when every hero image syncs', async () => {
+    mockSyncHeroImages.mockResolvedValue({
+      uploadedImages: [],
+      count: 4,
+      failedCount: 0,
+    });
+    const user = userEvent.setup();
+    renderSyncTriggers();
+
+    await user.click(
+      screen.getByRole('button', { name: 'Cloudinaryから画像を同期' })
+    );
+
+    await waitFor(() =>
+      expect(mockToastSuccess).toHaveBeenCalledWith(
+        '画像を同期しました（4件）',
         expect.anything()
       )
     );

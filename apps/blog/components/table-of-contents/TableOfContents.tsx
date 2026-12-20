@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { Button, Icon, Popover, ScrollArea } from 'ui';
+import { useTranslations } from '../../i18n/I18nProvider';
 import { usePageScrollAreaStore } from '../page-scroll-area/PageScrollArea';
+
 import type { TocHeading } from './extractHeadings';
 import { useActiveHeading } from './useActiveHeading';
 
@@ -11,6 +13,7 @@ interface Props {
 }
 
 export function TableOfContents({ headings }: Props) {
+  const translations = useTranslations();
   const [isOpen, setIsOpen] = useState(false);
   const scrollContainerRef = usePageScrollAreaStore(
     (state) => state.scrollContainerRef
@@ -42,7 +45,11 @@ export function TableOfContents({ headings }: Props) {
           <Button
             size="icon"
             color="dark"
-            aria-label={isOpen ? '目次を閉じる' : '目次を開く'}
+            aria-label={
+              isOpen
+                ? translations.tableOfContents.close
+                : translations.tableOfContents.open
+            }
             aria-expanded={isOpen}
           >
             <Icon
@@ -54,7 +61,7 @@ export function TableOfContents({ headings }: Props) {
       />
       <Popover.Positioner side="top" align="end">
         <Popover.Popup color="dark">
-          <nav aria-label="目次">
+          <nav aria-label={translations.tableOfContents.label}>
             <ScrollArea className="w-72 max-h-[500px]">
               <ul className="space-y-1">
                 {headings.map((heading) => (

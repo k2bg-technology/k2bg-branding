@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
 
-import { loginSchema } from './loginSchema';
+import ja from '../../i18n/locales/ja/translation.json';
 
-describe('loginSchema', () => {
+import { createLoginSchema } from './loginSchema';
+
+describe('createLoginSchema', () => {
   it('accepts a valid email and password', () => {
-    const result = loginSchema.safeParse({
+    const sut = createLoginSchema(ja.login.form.validation);
+
+    const result = sut.safeParse({
       email: 'admin@example.com',
       password: 'password123',
     });
@@ -29,6 +33,8 @@ describe('loginSchema', () => {
       expectedMessage: 'パスワードを入力してください',
     },
   ])('rejects $scenario', ({ input, expectedMessage }) => {
-    expect(() => loginSchema.parse(input)).toThrow(expectedMessage);
+    const sut = createLoginSchema(ja.login.form.validation);
+
+    expect(() => sut.parse(input)).toThrow(expectedMessage);
   });
 });

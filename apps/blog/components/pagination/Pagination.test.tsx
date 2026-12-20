@@ -1,5 +1,7 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
+
+import { renderWithI18n } from '../../i18n/testing/renderWithI18n';
 
 import { Pagination } from './Pagination';
 
@@ -34,7 +36,7 @@ function renderPagination(options: RenderOptions) {
     })
   );
 
-  return render(<Pagination count={count} />);
+  return renderWithI18n(<Pagination count={count} />);
 }
 
 describe('Pagination', () => {

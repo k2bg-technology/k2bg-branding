@@ -27,6 +27,7 @@ describe('buildRssFeed', () => {
 
     const sut = buildRssFeed({
       baseUrl: 'https://example.com/',
+      description: 'Channel description',
       posts: [post],
     });
 
@@ -42,5 +43,15 @@ describe('buildRssFeed', () => {
     expect(sut).toContain(
       '<guid isPermaLink="true">https://example.com/blog/post-id/a-b-c</guid>'
     );
+  });
+
+  it('renders the supplied channel description escaped', () => {
+    const sut = buildRssFeed({
+      baseUrl: 'https://example.com/',
+      description: 'Notes & guides',
+      posts: [],
+    });
+
+    expect(sut).toContain('<description>Notes &amp; guides</description>');
   });
 });

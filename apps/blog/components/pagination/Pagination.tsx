@@ -4,12 +4,16 @@ import Link from 'next/link';
 import { usePathname, useSearchParams } from 'next/navigation';
 import { Pagination as UIPagination } from 'ui';
 
+import { useTranslations } from '../../i18n/I18nProvider';
+
 interface Props {
   count: number;
 }
 
 export function Pagination(props: Props) {
   const { count } = props;
+
+  const translations = useTranslations();
 
   const pathname = usePathname();
   const searchParams = useSearchParams();
@@ -29,7 +33,7 @@ export function Pagination(props: Props) {
       count={count}
       currentPage={currentPage}
       prevProps={{
-        'aria-label': '前のページ',
+        'aria-label': translations.pagination.previous,
         // Disabled prev/next stay plain <button>s — an <a> can't express the
         // disabled state (no `:disabled` pseudo-class), so only wire a Link
         // render when the control is actually enabled.
@@ -38,7 +42,7 @@ export function Pagination(props: Props) {
         ) : undefined,
       }}
       nextProps={{
-        'aria-label': '次のページ',
+        'aria-label': translations.pagination.next,
         render: hasNextPage ? (
           <Link href={createPageURL(currentPage + 1)} />
         ) : undefined,

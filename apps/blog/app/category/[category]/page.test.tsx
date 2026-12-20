@@ -1,13 +1,11 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import ja from '../../../i18n/locales/ja/translation.json';
+import { renderWithI18n } from '../../../i18n/testing/renderWithI18n';
 import { Category, getCategoryDisplayName } from '../../../modules/post/domain';
 
-import {
-  BLOG_CATEGORY_DESCRIPTIONS,
-  BLOG_SITE_NAME,
-  LISTED_CATEGORIES,
-} from '../../siteMetadata';
+import { BLOG_SITE_NAME, LISTED_CATEGORIES } from '../../siteMetadata';
 
 import Page, { generateMetadata } from './page';
 
@@ -35,6 +33,10 @@ vi.mock('../../../components/articles/Articles', () => ({
   Articles: () => <div data-testid="articles" />,
 }));
 
+vi.mock('../../../components/header/Header', () => ({
+  Header: () => <header />,
+}));
+
 describe('category page', () => {
   beforeEach(() => {
     vi.clearAllMocks();
@@ -47,7 +49,7 @@ describe('category page', () => {
         const params = Promise.resolve({ category });
         const searchParams = Promise.resolve({});
         const expectedTitle = getCategoryDisplayName(category);
-        const expectedDescription = BLOG_CATEGORY_DESCRIPTIONS[category];
+        const expectedDescription = ja.category.descriptions[category];
         const expectedCanonical = `/category/${category}`;
         const expectedSiteName = BLOG_SITE_NAME;
 
@@ -99,7 +101,7 @@ describe('category page', () => {
       const searchParams = Promise.resolve({});
       const expectedHeadingName = getCategoryDisplayName(category);
 
-      render(await Page({ params, searchParams }));
+      renderWithI18n(await Page({ params, searchParams }));
 
       expect(
         screen.getByRole('heading', {

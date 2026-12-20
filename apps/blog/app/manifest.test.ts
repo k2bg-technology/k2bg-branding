@@ -1,11 +1,8 @@
 import { describe, expect, it } from 'vitest';
 
+import ja from '../i18n/locales/ja/translation.json';
 import manifest from './manifest';
-import {
-  BLOG_SITE_DESCRIPTION,
-  BLOG_SITE_NAME,
-  BLOG_THEME_COLOR,
-} from './siteMetadata';
+import { BLOG_SITE_NAME, BLOG_THEME_COLOR } from './siteMetadata';
 
 describe('manifest', () => {
   it('names the installed app after the site', () => {
@@ -19,7 +16,7 @@ describe('manifest', () => {
 
   it('describes the installed app with the shared site description', () => {
     const sut = manifest;
-    const expectedDescription = BLOG_SITE_DESCRIPTION;
+    const expectedDescription = ja.site.description;
 
     const result = sut();
 

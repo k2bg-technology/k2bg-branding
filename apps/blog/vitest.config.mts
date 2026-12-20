@@ -16,6 +16,11 @@ const jsdomSetupPath = resolve(
   '../../packages/test-utils/setupTests.ts'
 );
 const dbGlobalSetupPath = join(__dirname, 'vitest.globalSetup.node-db.ts');
+const serverOnlyStubPath = join(__dirname, 'vitest.serverOnlyStub.ts');
+const requestLocaleStubPath = join(
+  __dirname,
+  'i18n/testing/requestLocaleStub.ts'
+);
 
 export default defineConfig({
   test: {
@@ -27,11 +32,15 @@ export default defineConfig({
       {
         plugins: [react()],
         resolve: {
-          alias: {
-            ui: uiAlias,
-            logger: loggerAlias,
-            'content-schema': contentSchemaAlias,
-          },
+          alias: [
+            { find: 'ui', replacement: uiAlias },
+            { find: 'logger', replacement: loggerAlias },
+            { find: 'content-schema', replacement: contentSchemaAlias },
+            { find: 'server-only', replacement: serverOnlyStubPath },
+            // Every relative import of i18n/requestLocale: the request locale
+            // exists only inside a Next.js request.
+            { find: /^.+\/requestLocale$/, replacement: requestLocaleStubPath },
+          ],
         },
         test: {
           name: 'jsdom',

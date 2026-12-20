@@ -6,6 +6,7 @@ import { Articles } from '../../../components/articles/Articles';
 import { ArticlesSkeleton } from '../../../components/articles/ArticlesSkeleton';
 import { PageLayout } from '../../../components/page-layout';
 import { ScrollToTopButton } from '../../../components/scroll-to-top-button/ScrollToTopButton';
+import { getTranslations } from '../../../i18n/translations';
 import {
   createFetchPostSummariesByCategoryUseCase,
   getDefaultOgImageUrl,
@@ -15,7 +16,6 @@ import { getCategoryDisplayName } from '../../../modules/post/domain';
 import { UseCaseError } from '../../../modules/post/use-cases/shared';
 import { DEFAULT_LOCALE } from '../../../modules/shared/locale';
 import {
-  BLOG_CATEGORY_DESCRIPTIONS,
   BLOG_SITE_NAME,
   isListedCategory,
   LISTED_CATEGORIES,
@@ -50,9 +50,10 @@ export async function generateMetadata({
     notFound();
   }
 
+  const translations = await getTranslations();
   const ogImageUrl = getDefaultOgImageUrl();
   const displayName = getCategoryDisplayName(category);
-  const description = BLOG_CATEGORY_DESCRIPTIONS[category];
+  const description = translations.category.descriptions[category];
 
   return {
     title: displayName,

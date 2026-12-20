@@ -7,6 +7,7 @@ import {
   Icon,
   Popover,
 } from 'ui';
+import { getTranslations } from '../../i18n/translations';
 import { Category, getCategoryDisplayName } from '../../modules/post/domain';
 import { CompanyLogo } from '../company-logo/CompanyLogo';
 import { Search } from '../search/Search';
@@ -14,7 +15,9 @@ import { Sidebar } from '../sidebar/Sidebar';
 
 import { MotionHeader } from './MotionHeader';
 
-export function Header() {
+export async function Header() {
+  const translations = await getTranslations();
+
   return (
     <MotionHeader>
       <div className="col-start-2 -col-end-2 flex place-items-center h-full">
@@ -111,7 +114,7 @@ export function Header() {
                 <Popover.Trigger
                   render={
                     <Button
-                      aria-label="検索を開く"
+                      aria-label={translations.navigation.openSearch}
                       color="dark"
                       variant="ghost"
                       className="pointer-events-auto"
@@ -123,7 +126,7 @@ export function Header() {
                 />
                 <Popover.Positioner align="end">
                   <Popover.Popup>
-                    <Search placeholder="検索" />
+                    <Search />
                   </Popover.Popup>
                 </Popover.Positioner>
               </Popover>
@@ -133,7 +136,7 @@ export function Header() {
                 <DropdownMenu.Trigger
                   render={
                     <Button
-                      aria-label="メニューを開く"
+                      aria-label={translations.navigation.openMenu}
                       color="dark"
                       size="icon"
                       variant="ghost"
@@ -206,7 +209,7 @@ export function Header() {
               <Drawer
                 trigger={
                   <Button
-                    aria-label="サイドバーを開く"
+                    aria-label={translations.navigation.openSidebar}
                     color="dark"
                     size="icon"
                     variant="ghost"

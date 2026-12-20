@@ -1,6 +1,9 @@
+import { getTranslations } from '../../i18n/translations';
 import { AuthorAvatar } from '../author-avatar/AuthorAvatar';
 
-export function ProfileCard() {
+export async function ProfileCard() {
+  const translations = await getTranslations();
+
   return (
     <div className="flex flex-col gap-spacious p-spacious rounded-lg bg-base-white/50">
       <span className="inline-flex gap-normal">
@@ -9,10 +12,10 @@ export function ProfileCard() {
       </span>
       <div className="flex flex-col gap-condensed">
         <p className="text-body-r-sm leading-body-r-sm text-base-black">
-          フリーランスエンジニアとして、Webアプリケーションの開発支援を行っています。フロントエンドを中心に、UI/UXの改善やデータ分析まで幅広く携わっています。
+          {translations.sidebar.profile.introduction}
         </p>
         <p className="text-body-r-sm leading-body-r-sm text-base-black">
-          このブログでは、私が実際に役立ったIT知識/サービスの紹介や、誰でも試せるシンプルな自動化・ライフハックを発信しています。「これならできそう」と思えるヒントを、わかりやすく届けます。
+          {translations.sidebar.profile.about}
         </p>
       </div>
     </div>

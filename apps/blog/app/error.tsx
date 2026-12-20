@@ -3,6 +3,7 @@
 import { useEffect } from 'react';
 
 import { ErrorContent } from '../components/error-content/ErrorContent';
+import { useTranslations } from '../i18n/I18nProvider';
 
 export default function ErrorBoundary({
   error,
@@ -11,6 +12,8 @@ export default function ErrorBoundary({
   error: Error & { digest?: string };
   reset: () => void;
 }) {
+  const translations = useTranslations();
+
   useEffect(() => {
     console.error('Unhandled error:', error, error.digest);
   }, [error]);
@@ -19,8 +22,8 @@ export default function ErrorBoundary({
     <div className="min-h-screen flex items-center justify-center py-12">
       <ErrorContent
         statusCode="500"
-        title="エラーが発生しました"
-        description="ページの読み込み中に問題が発生しました。もう一度お試しください。"
+        title={translations.error.page.title}
+        description={translations.error.page.description}
         error={error}
         reset={reset}
       />

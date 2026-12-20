@@ -12,7 +12,7 @@ For example, a server-rendered navigation region composes shared interactive con
 
 Server-to-Client props use React-supported serializable values. Do not pass warehouse clients, repository instances, secrets, or ordinary server callbacks. Server Actions are explicit server references; they are not ordinary callbacks. Rendered Server Component content can be passed as `children` to a Client wrapper without importing its server module into the client graph.
 
-Pass a leaf only the dictionary sections it needs from the server; the Portfolio dictionary flow follows `.claude/rules/portfolio-i18n-guidelines.md`. State ownership follows [State and headless behavior](state-and-headless.md); server cache ownership follows [Data and caching](data-and-caching.md).
+In the Portfolio, pass a leaf only the dictionary sections it needs from the server (`.claude/rules/portfolio-i18n-guidelines.md`). In the Blog, components read translations through `getTranslations()` and `useTranslations()` instead of props (`.claude/rules/blog-i18n-guidelines.md`). State ownership follows [State and headless behavior](state-and-headless.md); server cache ownership follows [Data and caching](data-and-caching.md).
 
 ## Suspense and Streaming
 

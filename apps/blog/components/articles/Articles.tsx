@@ -1,4 +1,6 @@
 import Link from 'next/link';
+
+import { getTranslations } from '../../i18n/translations';
 import type {
   PaginatedResult,
   PostSummaryOutput,
@@ -18,9 +20,11 @@ export async function Articles(props: Props) {
   const { items: articles, totalPages } = await fetchArticles();
 
   if (articles.length === 0) {
+    const translations = await getTranslations();
+
     return (
       <div className="grid grid-cols-1 col-span-full">
-        一致する記事は見つかりませんでした。
+        {translations.articles.empty}
       </div>
     );
   }

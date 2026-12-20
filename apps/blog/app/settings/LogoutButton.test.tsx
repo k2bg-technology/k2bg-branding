@@ -1,6 +1,8 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+
+import { renderWithI18n } from '../../i18n/testing/renderWithI18n';
 
 import { LogoutButton } from './LogoutButton';
 
@@ -29,7 +31,7 @@ describe('LogoutButton', () => {
       }
     );
     const user = userEvent.setup();
-    render(<LogoutButton />);
+    renderWithI18n(<LogoutButton />);
 
     await user.click(screen.getByRole('button', { name: 'ログアウト' }));
 
