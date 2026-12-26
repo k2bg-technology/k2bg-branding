@@ -62,6 +62,18 @@ const config = {
       },
     ];
   },
+  // Routing canary (#656): the default-locale rewrite's shape — a lookahead
+  // parameter and a rest parameter, both used by the destination — confined to
+  // /rewrite-canary/blog so that no real URL is rewritten.
+  async rewrites() {
+    return [
+      {
+        source:
+          '/rewrite-canary/:first((?!(?:en|ja|api|_next)(?:/|$))blog)/:rest*',
+        destination: '/:first/:rest*',
+      },
+    ];
+  },
   async headers() {
     return [
       {
