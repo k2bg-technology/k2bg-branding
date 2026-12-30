@@ -7,12 +7,13 @@ import { CloudinaryImage } from '../../components/cloudinary-image/CloudinaryIma
 import { PageLayout } from '../../components/page-layout';
 import { ScrollToTopButton } from '../../components/scroll-to-top-button/ScrollToTopButton';
 import { Sidebar } from '../../components/sidebar/Sidebar';
+import { localizedPath } from '../../i18n/localizedPath';
+import { getLocale } from '../../i18n/requestLocale';
 import { getTranslations } from '../../i18n/translations';
 import {
   createFetchPostSummariesUseCase,
   getDefaultOgImageUrl,
 } from '../../infrastructure/di';
-import { DEFAULT_LOCALE } from '../../modules/shared/locale';
 import { BLOG_SITE_NAME } from '../siteMetadata';
 
 const PAGE_SIZE = 8;
@@ -22,6 +23,7 @@ export const revalidate = 3600;
 const defaultOgImageUrl = getDefaultOgImageUrl();
 
 export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
   const translations = await getTranslations();
 
   return {
@@ -53,15 +55,16 @@ export async function generateMetadata(): Promise<Metadata> {
       images: [defaultOgImageUrl],
     },
     alternates: {
-      canonical: '/blog',
+      canonical: localizedPath(locale, '/blog'),
     },
   };
 }
 
 export default async function Page() {
+  const locale = await getLocale();
   const fetchPostSummaries = createFetchPostSummariesUseCase();
   const { items: articles } = await fetchPostSummaries.execute({
-    locale: DEFAULT_LOCALE,
+    locale,
     pageSize: PAGE_SIZE,
   });
 
@@ -83,7 +86,7 @@ export default async function Page() {
             <BlogCard className="flex-col gap-spacious">
               {featureLatest.imageUrl && (
                 <Link
-                  href={`/blog/${featureLatest.slug}`}
+                  href={localizedPath(locale, `/blog/${featureLatest.slug}`)}
                   className="peer"
                   data-gtm="article_click_feature_latest_image"
                 >
@@ -104,7 +107,10 @@ export default async function Page() {
               <BlogCard.Content
                 category={
                   <Link
-                    href={`/category/${featureLatest.category}`}
+                    href={localizedPath(
+                      locale,
+                      `/category/${featureLatest.category}`
+                    )}
                     data-gtm="article_click_feature_latest_category"
                   >
                     {featureLatest.category}
@@ -112,7 +118,7 @@ export default async function Page() {
                 }
                 heading={
                   <Link
-                    href={`/blog/${featureLatest.slug}`}
+                    href={localizedPath(locale, `/blog/${featureLatest.slug}`)}
                     className="heading-link"
                     data-gtm="article_click_feature_latest_heading"
                   >
@@ -141,7 +147,7 @@ export default async function Page() {
             <BlogCard key={article.title} className="flex-row gap-spacious">
               {article.imageUrl && (
                 <Link
-                  href={`/blog/${article.slug}`}
+                  href={localizedPath(locale, `/blog/${article.slug}`)}
                   className="h-full peer"
                   data-gtm="article_click_feature_recently_image"
                 >
@@ -162,7 +168,10 @@ export default async function Page() {
               <BlogCard.Content
                 category={
                   <Link
-                    href={`/category/${article.category}`}
+                    href={localizedPath(
+                      locale,
+                      `/category/${article.category}`
+                    )}
                     data-gtm="article_click_feature_recently_category"
                   >
                     {article.category}
@@ -170,7 +179,7 @@ export default async function Page() {
                 }
                 heading={
                   <Link
-                    href={`/blog/${article.slug}`}
+                    href={localizedPath(locale, `/blog/${article.slug}`)}
                     className="heading-link"
                     data-gtm="article_click_feature_recently_heading"
                   >
@@ -204,7 +213,7 @@ export default async function Page() {
                 <BlogCard className="flex-col gap-spacious">
                   {article.imageUrl && (
                     <Link
-                      href={`/blog/${article.slug}`}
+                      href={localizedPath(locale, `/blog/${article.slug}`)}
                       className="h-full peer"
                       data-gtm="article_click_feature_recently_image"
                     >
@@ -224,7 +233,10 @@ export default async function Page() {
                   <BlogCard.Content
                     category={
                       <Link
-                        href={`/category/${article.category}`}
+                        href={localizedPath(
+                          locale,
+                          `/category/${article.category}`
+                        )}
                         data-gtm="article_click_feature_recently_category"
                       >
                         {article.category}
@@ -232,7 +244,7 @@ export default async function Page() {
                     }
                     heading={
                       <Link
-                        href={`/blog/${article.slug}`}
+                        href={localizedPath(locale, `/blog/${article.slug}`)}
                         className="heading-link"
                         data-gtm="article_click_feature_recently_heading"
                       >
@@ -260,7 +272,7 @@ export default async function Page() {
               <BlogCard key={article.title} className="flex-col gap-spacious">
                 {article.imageUrl && (
                   <Link
-                    href={`/blog/${article.slug}`}
+                    href={localizedPath(locale, `/blog/${article.slug}`)}
                     className="peer"
                     data-gtm="article_click_feature_previously_image"
                   >
@@ -280,7 +292,10 @@ export default async function Page() {
                 <BlogCard.Content
                   category={
                     <Link
-                      href={`/category/${article.category}`}
+                      href={localizedPath(
+                        locale,
+                        `/category/${article.category}`
+                      )}
                       data-gtm="article_click_feature_previously_category"
                     >
                       {article.category}
@@ -288,7 +303,7 @@ export default async function Page() {
                   }
                   heading={
                     <Link
-                      href={`/blog/${article.slug}`}
+                      href={localizedPath(locale, `/blog/${article.slug}`)}
                       className="heading-link"
                       data-gtm="article_click_feature_previously_heading"
                     >

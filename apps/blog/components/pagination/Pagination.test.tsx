@@ -9,14 +9,12 @@ import { Pagination } from './Pagination';
 // point of these tests is the DOM the Base UI Button actually produces for a
 // `render` target, so mocking either would hide the semantics under test.
 
-const pathname = '/blog';
 const previousPageLabel = '前のページ';
 const nextPageLabel = '次のページ';
 
 const useSearchParamsMock = vi.hoisted(() => vi.fn());
 
 vi.mock('next/navigation', () => ({
-  usePathname: () => pathname,
   useSearchParams: useSearchParamsMock,
 }));
 
@@ -36,7 +34,7 @@ function renderPagination(options: RenderOptions) {
     })
   );
 
-  return renderWithI18n(<Pagination count={count} />);
+  return renderWithI18n(<Pagination count={count} basePath="/blog" />);
 }
 
 describe('Pagination', () => {

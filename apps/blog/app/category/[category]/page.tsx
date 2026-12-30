@@ -6,6 +6,8 @@ import { Articles } from '../../../components/articles/Articles';
 import { ArticlesSkeleton } from '../../../components/articles/ArticlesSkeleton';
 import { PageLayout } from '../../../components/page-layout';
 import { ScrollToTopButton } from '../../../components/scroll-to-top-button/ScrollToTopButton';
+import { localizedPath } from '../../../i18n/localizedPath';
+import { getLocale } from '../../../i18n/requestLocale';
 import { getTranslations } from '../../../i18n/translations';
 import {
   createFetchPostSummariesByCategoryUseCase,
@@ -14,7 +16,6 @@ import {
 import { postLogger } from '../../../modules/post/adapters/shared/logger';
 import { getCategoryDisplayName } from '../../../modules/post/domain';
 import { UseCaseError } from '../../../modules/post/use-cases/shared';
-import { DEFAULT_LOCALE } from '../../../modules/shared/locale';
 import {
   BLOG_SITE_NAME,
   isListedCategory,
@@ -50,6 +51,7 @@ export async function generateMetadata({
     notFound();
   }
 
+  const locale = await getLocale();
   const translations = await getTranslations();
   const ogImageUrl = getDefaultOgImageUrl();
   const displayName = getCategoryDisplayName(category);
@@ -59,7 +61,7 @@ export async function generateMetadata({
     title: displayName,
     description,
     alternates: {
-      canonical: `/category/${category}`,
+      canonical: localizedPath(locale, `/category/${category}`),
     },
     openGraph: {
       title: displayName,
@@ -87,6 +89,7 @@ export default async function Page({
     notFound();
   }
   const listedCategory = category;
+  const locale = await getLocale();
 
   const { page } = searchParamsSchema.parse(await searchParams);
   const currentPage = Number(page);
@@ -97,7 +100,7 @@ export default async function Page({
   async function fetchArticles() {
     return fetchPostSummariesByCategory
       .execute({
-        locale: DEFAULT_LOCALE,
+        locale,
         category: listedCategory,
         page: currentPage,
         pageSize: PAGE_SIZE,
@@ -130,7 +133,10 @@ export default async function Page({
         {getCategoryDisplayName(listedCategory)}
       </h1>
       <Suspense key={currentPage} fallback={<ArticlesSkeleton />}>
-        <Articles fetchArticles={fetchArticles} />
+        <Articles
+          fetchArticles={fetchArticles}
+          basePath={localizedPath(locale, `/category/${listedCategory}`)}
+        />
       </Suspense>
     </PageLayout>
   );

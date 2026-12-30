@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { localizedPath } from '../../i18n/localizedPath';
+import { getLocale } from '../../i18n/requestLocale';
 import type { PostOutput } from '../../modules/post/use-cases';
 import { AuthorAvatar } from '../author-avatar/AuthorAvatar';
 import { BlogCard } from '../blog-card';
@@ -11,12 +13,14 @@ interface Props {
 export async function ArticleHeading(props: Props) {
   const { article } = props;
 
+  const locale = await getLocale();
+
   return (
     <BlogCard className="grid grid-cols-[subgrid] col-span-full gap-spacious">
       <BlogCard.Content
         category={
           <Link
-            href={`/category/${article.category}`}
+            href={localizedPath(locale, `/category/${article.category}`)}
             data-gtm="article_click_category"
           >
             {article.category}

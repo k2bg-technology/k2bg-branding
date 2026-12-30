@@ -7,6 +7,8 @@ import {
   Icon,
   Popover,
 } from 'ui';
+import { localizedPath } from '../../i18n/localizedPath';
+import { getLocale } from '../../i18n/requestLocale';
 import { getTranslations } from '../../i18n/translations';
 import { Category, getCategoryDisplayName } from '../../modules/post/domain';
 import { CompanyLogo } from '../company-logo/CompanyLogo';
@@ -16,6 +18,7 @@ import { Sidebar } from '../sidebar/Sidebar';
 import { MotionHeader } from './MotionHeader';
 
 export async function Header() {
+  const locale = await getLocale();
   const translations = await getTranslations();
 
   return (
@@ -24,7 +27,10 @@ export async function Header() {
         <div className="mx-auto w-full md:w-[45rem] xl:w-[80rem]">
           <div className="flex items-center justify-between">
             <div>
-              <Link href="/" data-gtm="header_click_home">
+              <Link
+                href={localizedPath(locale, '/')}
+                data-gtm="header_click_home"
+              >
                 <span className="sr-only">Home</span>
                 <CompanyLogo className="text-base-black hover:opacity-90" />
               </Link>
@@ -34,7 +40,10 @@ export async function Header() {
                 <ul className="flex items-center gap-x-4">
                   <li>
                     <Link
-                      href={`/category/${Category.ENGINEERING}`}
+                      href={localizedPath(
+                        locale,
+                        `/category/${Category.ENGINEERING}`
+                      )}
                       className={buttonVariants({
                         color: 'dark',
                         variant: 'ghost',
@@ -47,7 +56,10 @@ export async function Header() {
                   </li>
                   <li>
                     <Link
-                      href={`/category/${Category.DESIGN}`}
+                      href={localizedPath(
+                        locale,
+                        `/category/${Category.DESIGN}`
+                      )}
                       className={buttonVariants({
                         color: 'dark',
                         variant: 'ghost',
@@ -60,7 +72,10 @@ export async function Header() {
                   </li>
                   <li>
                     <Link
-                      href={`/category/${Category.DATA_SCIENCE}`}
+                      href={localizedPath(
+                        locale,
+                        `/category/${Category.DATA_SCIENCE}`
+                      )}
                       className={buttonVariants({
                         color: 'dark',
                         variant: 'ghost',
@@ -73,7 +88,10 @@ export async function Header() {
                   </li>
                   <li>
                     <Link
-                      href={`/category/${Category.LIFE_STYLE}`}
+                      href={localizedPath(
+                        locale,
+                        `/category/${Category.LIFE_STYLE}`
+                      )}
                       className={buttonVariants({
                         color: 'dark',
                         variant: 'ghost',
@@ -89,7 +107,7 @@ export async function Header() {
             </div>
             <div className="hidden xl:flex items-center gap-x-4">
               <Link
-                href="/concept"
+                href={localizedPath(locale, '/concept')}
                 className={buttonVariants({
                   color: 'dark',
                   variant: 'ghost',
@@ -100,7 +118,7 @@ export async function Header() {
                 Concept
               </Link>
               <Link
-                href="/contact"
+                href={localizedPath(locale, '/contact')}
                 className={buttonVariants({
                   color: 'dark',
                   variant: 'ghost',
@@ -152,7 +170,10 @@ export async function Header() {
                     <DropdownMenu.Item
                       render={
                         <Link
-                          href={`/category/${Category.ENGINEERING}`}
+                          href={localizedPath(
+                            locale,
+                            `/category/${Category.ENGINEERING}`
+                          )}
                           data-gtm="header_click_engineering"
                         >
                           {getCategoryDisplayName(Category.ENGINEERING)}
@@ -162,7 +183,10 @@ export async function Header() {
                     <DropdownMenu.Item
                       render={
                         <Link
-                          href={`/category/${Category.DESIGN}`}
+                          href={localizedPath(
+                            locale,
+                            `/category/${Category.DESIGN}`
+                          )}
                           data-gtm="header_click_design"
                         >
                           {getCategoryDisplayName(Category.DESIGN)}
@@ -172,7 +196,10 @@ export async function Header() {
                     <DropdownMenu.Item
                       render={
                         <Link
-                          href={`/category/${Category.DATA_SCIENCE}`}
+                          href={localizedPath(
+                            locale,
+                            `/category/${Category.DATA_SCIENCE}`
+                          )}
                           data-gtm="header_click_data_science"
                         >
                           {getCategoryDisplayName(Category.DATA_SCIENCE)}
@@ -182,7 +209,10 @@ export async function Header() {
                     <DropdownMenu.Item
                       render={
                         <Link
-                          href={`/category/${Category.LIFE_STYLE}`}
+                          href={localizedPath(
+                            locale,
+                            `/category/${Category.LIFE_STYLE}`
+                          )}
                           data-gtm="header_click_life_style"
                         >
                           {getCategoryDisplayName(Category.LIFE_STYLE)}
@@ -191,14 +221,20 @@ export async function Header() {
                     />
                     <DropdownMenu.Item
                       render={
-                        <Link href="/concept" data-gtm="header_click_concept">
+                        <Link
+                          href={localizedPath(locale, '/concept')}
+                          data-gtm="header_click_concept"
+                        >
                           Concept
                         </Link>
                       }
                     />
                     <DropdownMenu.Item
                       render={
-                        <Link href="/contact" data-gtm="header_click_contact">
+                        <Link
+                          href={localizedPath(locale, '/contact')}
+                          data-gtm="header_click_contact"
+                        >
                           Contact
                         </Link>
                       }

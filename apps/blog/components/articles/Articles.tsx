@@ -1,5 +1,7 @@
 import Link from 'next/link';
 
+import { localizedPath } from '../../i18n/localizedPath';
+import { getLocale } from '../../i18n/requestLocale';
 import { getTranslations } from '../../i18n/translations';
 import type {
   PaginatedResult,
@@ -12,10 +14,11 @@ import { Pagination } from '../pagination/Pagination';
 
 interface Props {
   fetchArticles: () => Promise<PaginatedResult<PostSummaryOutput>>;
+  basePath: string;
 }
 
 export async function Articles(props: Props) {
-  const { fetchArticles } = props;
+  const { fetchArticles, basePath } = props;
 
   const { items: articles, totalPages } = await fetchArticles();
 
@@ -29,6 +32,8 @@ export async function Articles(props: Props) {
     );
   }
 
+  const locale = await getLocale();
+
   return (
     <>
       <div className="grid grid-cols-[subgrid] col-span-full">
@@ -37,7 +42,7 @@ export async function Articles(props: Props) {
             <BlogCard key={article.title} className="flex-col gap-spacious">
               {article.imageUrl && (
                 <Link
-                  href={`/blog/${article.slug}`}
+                  href={localizedPath(locale, `/blog/${article.slug}`)}
                   className="peer"
                   data-gtm="article_click_back_number_image"
                 >
@@ -57,7 +62,10 @@ export async function Articles(props: Props) {
               <BlogCard.Content
                 category={
                   <Link
-                    href={`/category/${article.category}`}
+                    href={localizedPath(
+                      locale,
+                      `/category/${article.category}`
+                    )}
                     data-gtm="article_click_back_number_category"
                   >
                     {article.category}
@@ -65,7 +73,7 @@ export async function Articles(props: Props) {
                 }
                 heading={
                   <Link
-                    href={`/blog/${article.slug}`}
+                    href={localizedPath(locale, `/blog/${article.slug}`)}
                     className="heading-link"
                     data-gtm="article_click_back_number_heading"
                   >
@@ -91,7 +99,7 @@ export async function Articles(props: Props) {
         </div>
       </div>
       <div className="flex justify-center grid-cols-[subgrid] col-span-full">
-        <Pagination count={totalPages} />
+        <Pagination count={totalPages} basePath={basePath} />
       </div>
     </>
   );

@@ -8,6 +8,8 @@ import {
   extractHeadings,
   TableOfContents,
 } from '../../../../components/table-of-contents';
+import { localizedPath } from '../../../../i18n/localizedPath';
+import { getLocale } from '../../../../i18n/requestLocale';
 import {
   createFetchAllSlugsUseCase,
   createFetchPostUseCase,
@@ -40,10 +42,11 @@ export async function generateMetadata({
   params,
 }: PageProps<'/blog/[id]/[slug]'>): Promise<Metadata> {
   const { id } = await params;
+  const locale = await getLocale();
 
   const fetchPost = createFetchPostUseCase();
   const { post: article } = await fetchPost
-    .execute({ id, locale: DEFAULT_LOCALE })
+    .execute({ id, locale })
     .catch((error) => handlePostFetchError(error, id));
 
   const ogImageUrl = article.ogImageUrl ?? getDefaultOgImageUrl();
@@ -52,7 +55,7 @@ export async function generateMetadata({
     title: article.title,
     description: article.excerpt || '',
     alternates: {
-      canonical: `/blog/${article.slug}`,
+      canonical: localizedPath(locale, `/blog/${article.slug}`),
     },
     openGraph: {
       title: article.title,
@@ -76,11 +79,12 @@ export async function generateMetadata({
 
 export default async function Page({ params }: PageProps<'/blog/[id]/[slug]'>) {
   const { id } = await params;
+  const locale = await getLocale();
 
   const fetchPost = createFetchPostUseCase();
 
   const { post: article } = await fetchPost
-    .execute({ id, locale: DEFAULT_LOCALE })
+    .execute({ id, locale })
     .catch((error) => handlePostFetchError(error, id));
 
   return (

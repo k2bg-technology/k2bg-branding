@@ -7,19 +7,19 @@ import { Category, getCategoryDisplayName } from '../../modules/post/domain';
 import { Footer } from './Footer';
 
 describe('Footer', () => {
-  it.each(LISTED_CATEGORIES)('links to the %s category', (category) => {
+  it.each(LISTED_CATEGORIES)('links to the %s category', async (category) => {
     const expectedName = getCategoryDisplayName(category);
     const expectedHref = `/category/${category}`;
-    render(<Footer />);
+    render(await Footer());
 
     const link = screen.getByRole('link', { name: expectedName });
 
     expect(link).toHaveAttribute('href', expectedHref);
   });
 
-  it('does not link to the unlisted category', () => {
+  it('does not link to the unlisted category', async () => {
     const unexpectedHref = `/category/${Category.OTHER}`;
-    render(<Footer />);
+    render(await Footer());
 
     const hrefs = screen
       .getAllByRole('link')
@@ -31,8 +31,8 @@ describe('Footer', () => {
   it.each([
     { name: 'Concept', expectedHref: '/concept' },
     { name: 'Contact', expectedHref: '/contact' },
-  ])('links $name to $expectedHref', ({ name, expectedHref }) => {
-    render(<Footer />);
+  ])('links $name to $expectedHref', async ({ name, expectedHref }) => {
+    render(await Footer());
 
     const link = screen.getByRole('link', { name });
 

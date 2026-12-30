@@ -30,7 +30,13 @@ vi.mock('../../../infrastructure/di', () => ({
 }));
 
 vi.mock('../../../components/articles/Articles', () => ({
-  Articles: () => <div data-testid="articles" />,
+  Articles: ({ basePath }: { basePath: string }) => (
+    <div data-testid="articles" data-base-path={basePath} />
+  ),
+}));
+
+vi.mock('../../../components/footer/Footer', () => ({
+  Footer: () => <footer />,
 }));
 
 vi.mock('../../../components/header/Header', () => ({
@@ -110,6 +116,18 @@ describe('category page', () => {
         })
       ).toBeInTheDocument();
       expect(screen.getByTestId('articles')).toBeInTheDocument();
+    });
+
+    it('paginates the articles under the category path', async () => {
+      const params = Promise.resolve({ category: Category.ENGINEERING });
+      const searchParams = Promise.resolve({});
+
+      renderWithI18n(await Page({ params, searchParams }));
+
+      expect(screen.getByTestId('articles')).toHaveAttribute(
+        'data-base-path',
+        '/category/ENGINEERING'
+      );
     });
   });
 });

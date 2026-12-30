@@ -2,10 +2,14 @@ import { format } from 'date-fns';
 import Link from 'next/link';
 import { buttonVariants, Icon } from 'ui';
 
+import { localizedPath } from '../../i18n/localizedPath';
+import { getLocale } from '../../i18n/requestLocale';
 import { Category, getCategoryDisplayName } from '../../modules/post/domain';
 import { CompanyLogo } from '../company-logo/CompanyLogo';
 
-export function Footer() {
+export async function Footer() {
+  const locale = await getLocale();
+
   return (
     <footer className="col-span-full grid grid-cols-[subgrid]">
       <div className="col-span-full grid grid-cols-[subgrid] relative mt-[65px] bg-base-black h-full">
@@ -19,7 +23,10 @@ export function Footer() {
         <div className="col-start-2 -col-end-2 grid place-self-end py-8 w-full h-full">
           <div className="flex flex-wrap items-center justify-between">
             <div className="flex justify-center sm:justify-start">
-              <Link href="/" data-gtm="footer_click_home">
+              <Link
+                href={localizedPath(locale, '/')}
+                data-gtm="footer_click_home"
+              >
                 <span className="sr-only">Home</span>
                 <CompanyLogo className="text-white hover:opacity-90" />
               </Link>
@@ -29,7 +36,10 @@ export function Footer() {
               <ul className="flex flex-wrap items-center gap-4">
                 <li>
                   <Link
-                    href={`/category/${Category.ENGINEERING}`}
+                    href={localizedPath(
+                      locale,
+                      `/category/${Category.ENGINEERING}`
+                    )}
                     className={buttonVariants({
                       color: 'light',
                       variant: 'ghost',
@@ -43,7 +53,7 @@ export function Footer() {
 
                 <li>
                   <Link
-                    href={`/category/${Category.DESIGN}`}
+                    href={localizedPath(locale, `/category/${Category.DESIGN}`)}
                     className={buttonVariants({
                       color: 'light',
                       variant: 'ghost',
@@ -57,7 +67,10 @@ export function Footer() {
 
                 <li>
                   <Link
-                    href={`/category/${Category.DATA_SCIENCE}`}
+                    href={localizedPath(
+                      locale,
+                      `/category/${Category.DATA_SCIENCE}`
+                    )}
                     className={buttonVariants({
                       color: 'light',
                       variant: 'ghost',
@@ -71,7 +84,10 @@ export function Footer() {
 
                 <li>
                   <Link
-                    href={`/category/${Category.LIFE_STYLE}`}
+                    href={localizedPath(
+                      locale,
+                      `/category/${Category.LIFE_STYLE}`
+                    )}
                     className={buttonVariants({
                       color: 'light',
                       variant: 'ghost',
@@ -85,7 +101,7 @@ export function Footer() {
 
                 <li>
                   <Link
-                    href="/concept"
+                    href={localizedPath(locale, '/concept')}
                     className={buttonVariants({
                       color: 'light',
                       variant: 'ghost',
@@ -99,7 +115,7 @@ export function Footer() {
 
                 <li>
                   <Link
-                    href="/contact"
+                    href={localizedPath(locale, '/contact')}
                     className={buttonVariants({
                       color: 'light',
                       variant: 'ghost',

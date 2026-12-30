@@ -4,9 +4,11 @@ import { useRouter, useSearchParams } from 'next/navigation';
 import { Form, Icon } from 'ui';
 import { useDebouncedCallback } from 'use-debounce';
 
-import { useTranslations } from '../../i18n/I18nProvider';
+import { useLocale, useTranslations } from '../../i18n/I18nProvider';
+import { localizedPath } from '../../i18n/localizedPath';
 
 export function Search() {
+  const locale = useLocale();
   const translations = useTranslations();
   const searchParams = useSearchParams();
   const { replace } = useRouter();
@@ -19,7 +21,7 @@ export function Search() {
     } else {
       params.delete('query');
     }
-    replace(`/search?${params.toString()}`);
+    replace(`${localizedPath(locale, '/search')}?${params.toString()}`);
   }, 500);
 
   return (

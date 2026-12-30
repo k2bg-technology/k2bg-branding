@@ -6,12 +6,13 @@ import { PageLayout } from '../../components/page-layout';
 import { ScrollToTopButton } from '../../components/scroll-to-top-button/ScrollToTopButton';
 import { Sidebar } from '../../components/sidebar/Sidebar';
 import { formatMessage } from '../../i18n/formatMessage';
+import { localizedPath } from '../../i18n/localizedPath';
+import { getLocale } from '../../i18n/requestLocale';
 import { getTranslations } from '../../i18n/translations';
 import {
   createFetchPostUseCase,
   getDefaultOgImageUrl,
 } from '../../infrastructure/di';
-import { DEFAULT_LOCALE } from '../../modules/shared/locale';
 import { BLOG_SITE_NAME } from '../siteMetadata';
 
 const CONCEPT_PAGE_ID = process.env.NOTION_CONCEPT_PAGE_ID ?? '';
@@ -20,6 +21,7 @@ const defaultOgImageUrl = getDefaultOgImageUrl();
 export const revalidate = 3600;
 
 export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
   const translations = await getTranslations();
   const conceptDescription = formatMessage(translations.concept.description, {
     siteName: BLOG_SITE_NAME,
@@ -29,14 +31,14 @@ export async function generateMetadata(): Promise<Metadata> {
     title: translations.concept.title,
     description: conceptDescription,
     alternates: {
-      canonical: '/concept',
+      canonical: localizedPath(locale, '/concept'),
     },
     openGraph: {
       title: translations.concept.title,
       description: conceptDescription,
       type: 'website',
       locale: 'ja_JP',
-      url: '/concept',
+      url: localizedPath(locale, '/concept'),
       siteName: BLOG_SITE_NAME,
       images: [{ url: defaultOgImageUrl, width: 1200, height: 630 }],
     },
@@ -50,10 +52,11 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Page() {
+  const locale = await getLocale();
   const fetchPost = createFetchPostUseCase();
   const { post: article } = await fetchPost.execute({
     id: CONCEPT_PAGE_ID,
-    locale: DEFAULT_LOCALE,
+    locale,
   });
 
   return (
