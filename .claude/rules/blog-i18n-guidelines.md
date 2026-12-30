@@ -20,7 +20,8 @@ not a lookup function, so a key is a property access that TypeScript checks.
 | `apps/blog/i18n/types.ts` | `Translations`, the type of the Japanese file; type-only |
 | `apps/blog/i18n/translations.ts` | `server-only`; `getTranslations()` and `getTranslationsForLocale(locale)` |
 | `apps/blog/i18n/requestLocale.ts` | `getLocale()`; the only module that reads the request locale |
-| `apps/blog/i18n/I18nProvider.tsx` | Client module: `I18nProvider` and `useTranslations()` |
+| `apps/blog/i18n/I18nProvider.tsx` | Client module: `I18nProvider`, `useLocale()`, and `useTranslations()` |
+| `apps/blog/i18n/localizedPath.ts` | `localizedPath(locale, path)`, the public path of a page; pure and client-safe |
 | `apps/blog/i18n/formatMessage.ts` | Replaces `{name}` placeholders; pure and client-safe |
 | `apps/blog/i18n/locales/ja/translation.json`, `apps/blog/i18n/locales/en/translation.json` | One file per locale |
 | `apps/blog/i18n/testing/renderWithI18n.tsx`, `apps/blog/i18n/testing/requestLocaleStub.ts` | Test and Storybook support |
@@ -82,6 +83,22 @@ export function QuantityStepper() {
     <button type="button" aria-label={translations.quantityStepper.increase} />
   );
 }
+```
+
+## Paths
+
+- Every link, canonical, and `openGraph.url` that points to a public page goes through
+  `localizedPath(locale, path)`. The default locale has no prefix. A Server Component passes
+  `await getLocale()`; a Client Component passes `useLocale()`.
+- Links to admin pages, the web app manifest's `start_url`, and the feed URL stay literal.
+- A component that a prerendered page renders never outputs a value derived from
+  `usePathname()`: under a rewrite the prerendered HTML holds the internal path and the
+  browser holds the public one, so hydration fails. Pass the path from the server, or use
+  `useLocale()` with `localizedPath()`. Using it only as an effect dependency or a `key` is
+  allowed, and so is reading only its locale segment.
+
+```tsx
+<Link href={localizedPath(locale, `/orders/${order.id}`)}>{order.name}</Link>
 ```
 
 ## Validation Messages

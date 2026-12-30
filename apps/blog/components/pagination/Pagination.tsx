@@ -1,28 +1,28 @@
 'use client';
 
 import Link from 'next/link';
-import { usePathname, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 import { Pagination as UIPagination } from 'ui';
 
 import { useTranslations } from '../../i18n/I18nProvider';
 
 interface Props {
   count: number;
+  basePath: string;
 }
 
 export function Pagination(props: Props) {
-  const { count } = props;
+  const { count, basePath } = props;
 
   const translations = useTranslations();
 
-  const pathname = usePathname();
   const searchParams = useSearchParams();
   const currentPage = Number(searchParams.get('page')) || 1;
 
   const createPageURL = (pageNumber: number | string) => {
     const params = new URLSearchParams(searchParams);
     params.set('page', pageNumber.toString());
-    return `${pathname}?${params.toString()}`;
+    return `${basePath}?${params.toString()}`;
   };
 
   const hasPreviousPage = currentPage > 1;

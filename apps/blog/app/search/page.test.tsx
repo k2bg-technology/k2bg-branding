@@ -15,7 +15,6 @@ const { createSearchUseCase } = vi.hoisted(() => ({
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
   useSearchParams: () => new URLSearchParams(),
-  usePathname: () => '/search',
 }));
 
 vi.mock('../../infrastructure/di', () => ({
@@ -78,6 +77,21 @@ describe('search page', () => {
 
     expect(result.markup).toContain('Selected search result');
     expect(result.errors).toEqual([]);
+  });
+
+  it('paginates the results under the search path', async () => {
+    createSearchUseCase.mockReturnValue(
+      new SearchPostSummaries({
+        searchPostSummaries: async () => ({
+          posts: [createPostSummaryOutput({ imageUrl: '', author: null })],
+          totalCount: 1,
+        }),
+      })
+    );
+
+    const result = await renderPage({});
+
+    expect(result.markup).toContain('href="/search?page=1"');
   });
 
   it('keeps repeated queries inside the streamed not-found boundary', async () => {

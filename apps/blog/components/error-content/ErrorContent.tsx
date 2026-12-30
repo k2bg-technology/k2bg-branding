@@ -4,7 +4,8 @@ import { motion } from 'motion/react';
 import Link from 'next/link';
 import { Button, buttonVariants } from 'ui';
 
-import { useTranslations } from '../../i18n/I18nProvider';
+import { useLocale, useTranslations } from '../../i18n/I18nProvider';
+import { localizedPath } from '../../i18n/localizedPath';
 
 const isDev = process.env.NODE_ENV === 'development';
 
@@ -32,6 +33,7 @@ export function ErrorContent({
   error,
   reset,
 }: Props) {
+  const locale = useLocale();
   const translations = useTranslations();
 
   return (
@@ -89,7 +91,7 @@ export function ErrorContent({
             {translations.error.content.reload}
           </Button>
           <Link
-            href="/"
+            href={localizedPath(locale, '/')}
             className={buttonVariants({
               variant: 'default',
               color: 'dark',

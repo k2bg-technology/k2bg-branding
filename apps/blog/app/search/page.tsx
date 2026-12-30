@@ -6,11 +6,12 @@ import { Articles } from '../../components/articles/Articles';
 import { ArticlesSkeleton } from '../../components/articles/ArticlesSkeleton';
 import { PageLayout } from '../../components/page-layout';
 import { ScrollToTopButton } from '../../components/scroll-to-top-button/ScrollToTopButton';
+import { localizedPath } from '../../i18n/localizedPath';
+import { getLocale } from '../../i18n/requestLocale';
 import { getTranslations } from '../../i18n/translations';
 import { createSearchPostSummariesUseCase } from '../../infrastructure/di';
 import { postLogger } from '../../modules/post/adapters/shared/logger';
 import { UseCaseError } from '../../modules/post/use-cases/shared';
-import { DEFAULT_LOCALE } from '../../modules/shared/locale';
 
 const PAGE_SIZE = 6;
 
@@ -31,6 +32,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function Page({ searchParams }: PageProps<'/search'>) {
+  const locale = await getLocale();
   const { query, page } = searchParamsSchema.parse(await searchParams);
   const currentPage = Number(page);
 
@@ -39,7 +41,7 @@ export default async function Page({ searchParams }: PageProps<'/search'>) {
   async function fetchArticles() {
     try {
       return await searchPostSummaries.execute({
-        locale: DEFAULT_LOCALE,
+        locale,
         query: z.string().parse(query),
         page: currentPage,
         pageSize: PAGE_SIZE,
@@ -72,7 +74,10 @@ export default async function Page({ searchParams }: PageProps<'/search'>) {
         {query}
       </h1>
       <Suspense key={`${currentPage}-${query}`} fallback={<ArticlesSkeleton />}>
-        <Articles fetchArticles={fetchArticles} />
+        <Articles
+          fetchArticles={fetchArticles}
+          basePath={localizedPath(locale, '/search')}
+        />
       </Suspense>
     </PageLayout>
   );

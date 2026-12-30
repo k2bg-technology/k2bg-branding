@@ -4,6 +4,8 @@ import { PageLayout } from '../../components/page-layout';
 import { ScrollToTopButton } from '../../components/scroll-to-top-button/ScrollToTopButton';
 import { Sidebar } from '../../components/sidebar/Sidebar';
 import { formatMessage } from '../../i18n/formatMessage';
+import { localizedPath } from '../../i18n/localizedPath';
+import { getLocale } from '../../i18n/requestLocale';
 import { getTranslations } from '../../i18n/translations';
 import { getDefaultOgImageUrl } from '../../infrastructure/di';
 import { BLOG_SITE_NAME } from '../siteMetadata';
@@ -13,6 +15,7 @@ import { ContactForm } from './ContactForm';
 const defaultOgImageUrl = getDefaultOgImageUrl();
 
 export async function generateMetadata(): Promise<Metadata> {
+  const locale = await getLocale();
   const translations = await getTranslations();
   const contactDescription = formatMessage(translations.contact.description, {
     siteName: BLOG_SITE_NAME,
@@ -22,14 +25,14 @@ export async function generateMetadata(): Promise<Metadata> {
     title: translations.contact.title,
     description: contactDescription,
     alternates: {
-      canonical: '/contact',
+      canonical: localizedPath(locale, '/contact'),
     },
     openGraph: {
       title: translations.contact.title,
       description: contactDescription,
       type: 'website',
       locale: 'ja_JP',
-      url: '/contact',
+      url: localizedPath(locale, '/contact'),
       siteName: BLOG_SITE_NAME,
       images: [{ url: defaultOgImageUrl, width: 1200, height: 630 }],
     },

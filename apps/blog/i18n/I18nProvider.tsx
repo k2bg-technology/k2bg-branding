@@ -22,6 +22,16 @@ export function I18nProvider({ children, locale, translations }: Props) {
   return <I18nContext value={{ locale, translations }}>{children}</I18nContext>;
 }
 
+export function useLocale(): Locale {
+  const value = use(I18nContext);
+
+  if (value === null) {
+    throw new Error('useLocale must be used within I18nProvider');
+  }
+
+  return value.locale;
+}
+
 export function useTranslations(): Translations {
   const value = use(I18nContext);
 

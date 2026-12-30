@@ -1,4 +1,6 @@
 import Link from 'next/link';
+import { localizedPath } from '../../i18n/localizedPath';
+import { getLocale } from '../../i18n/requestLocale';
 import type { PostOutput } from '../../modules/post/use-cases';
 import { AuthorAvatar } from '../author-avatar/AuthorAvatar';
 import { BlogCard } from '../blog-card';
@@ -11,11 +13,15 @@ interface Props {
 export async function PageHeading(props: Props) {
   const { article } = props;
 
+  const locale = await getLocale();
+
   return (
     <BlogCard className="grid grid-cols-[subgrid] col-span-full gap-spacious">
       <BlogCard.Content
         category={
-          <Link href={`/category/${article.category}`}>{article.category}</Link>
+          <Link href={localizedPath(locale, `/category/${article.category}`)}>
+            {article.category}
+          </Link>
         }
         heading={<h1 className="text-heading-1 font-bold">{article.title}</h1>}
         avatar={

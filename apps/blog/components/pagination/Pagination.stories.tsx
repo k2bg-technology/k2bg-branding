@@ -7,6 +7,7 @@ const meta: Meta<typeof Pagination> = {
   component: Pagination,
   args: {
     count: 10,
+    basePath: '/search',
   },
 };
 
