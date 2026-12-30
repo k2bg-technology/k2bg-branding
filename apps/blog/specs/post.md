@@ -204,7 +204,7 @@ together. Notion synchronization preserves Markdown-owned rows.
 The response includes the post upsert and unpublish counts, counted per post id
 and locale, the ids taken over from Notion, and separate upsert and archive
 counts for media and affiliates. A successful import revalidates the public post
-pages and the feed. A rejected or failed import revalidates nothing.
+pages, the feed, and the sitemap. A rejected or failed import revalidates nothing.
 
 The API reports missing images as `422 MISSING_IMAGE` and failed uploads as
 `502 IMAGE_UPLOAD_FAILED`, with the affected items and fields in `issues`.

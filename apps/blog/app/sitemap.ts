@@ -4,6 +4,9 @@ import { createFetchAllSlugsUseCase } from '../infrastructure/di';
 import { DEFAULT_LOCALE } from '../modules/shared/locale';
 import { LISTED_CATEGORIES } from './siteMetadata';
 
+// A failed read throws, so the previous sitemap stays in the cache.
+export const revalidate = 3600;
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const baseUrl = process.env.BLOG_SITE_BASE_URL || 'http://localhost:3000';
 
@@ -25,42 +28,37 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     },
   ];
 
-  try {
-    const fetchAllSlugs = createFetchAllSlugsUseCase();
-    const { slugs } = await fetchAllSlugs.execute({ locale: DEFAULT_LOCALE });
-    const newestRevisionDate =
-      slugs.length > 0
-        ? new Date(
-            Math.max(
-              ...slugs.map((slug) => new Date(slug.revisionDate).getTime())
-            )
+  const fetchAllSlugs = createFetchAllSlugsUseCase();
+  const { slugs } = await fetchAllSlugs.execute({ locale: DEFAULT_LOCALE });
+  const newestRevisionDate =
+    slugs.length > 0
+      ? new Date(
+          Math.max(
+            ...slugs.map((slug) => new Date(slug.revisionDate).getTime())
           )
-        : undefined;
+        )
+      : undefined;
 
-    const datedStaticPages: MetadataRoute.Sitemap = staticPages.map((page) => ({
-      ...page,
+  const datedStaticPages: MetadataRoute.Sitemap = staticPages.map((page) => ({
+    ...page,
+    ...(newestRevisionDate && { lastModified: newestRevisionDate }),
+  }));
+
+  const articlePages: MetadataRoute.Sitemap = slugs.map((slug) => ({
+    url: `${baseUrl}/blog/${slug.id}/${slug.slug}`,
+    lastModified: new Date(slug.revisionDate),
+    changeFrequency: 'monthly',
+    priority: 0.7,
+  }));
+
+  const categoryPages: MetadataRoute.Sitemap = LISTED_CATEGORIES.map(
+    (category) => ({
+      url: `${baseUrl}/category/${category}`,
       ...(newestRevisionDate && { lastModified: newestRevisionDate }),
-    }));
+      changeFrequency: 'weekly',
+      priority: 0.6,
+    })
+  );
 
-    const articlePages: MetadataRoute.Sitemap = slugs.map((slug) => ({
-      url: `${baseUrl}/blog/${slug.id}/${slug.slug}`,
-      lastModified: new Date(slug.revisionDate),
-      changeFrequency: 'monthly',
-      priority: 0.7,
-    }));
-
-    const categoryPages: MetadataRoute.Sitemap = LISTED_CATEGORIES.map(
-      (category) => ({
-        url: `${baseUrl}/category/${category}`,
-        ...(newestRevisionDate && { lastModified: newestRevisionDate }),
-        changeFrequency: 'weekly',
-        priority: 0.6,
-      })
-    );
-
-    return [...datedStaticPages, ...articlePages, ...categoryPages];
-  } catch (error) {
-    console.error('Error generating sitemap:', error);
-    return staticPages;
-  }
+  return [...datedStaticPages, ...articlePages, ...categoryPages];
 }

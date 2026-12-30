@@ -9,17 +9,18 @@ paths: apps/blog/app/**/*.{ts,tsx}, apps/blog/components/**/*.{ts,tsx}, apps/blo
 The blog app keeps all of its UI text, admin screens included, in `ja` / `en` translation
 files and uses no i18n library. Components do not receive text as props. A Server Component
 awaits `getTranslations()`; a Client Component calls `useTranslations()` under the
-`I18nProvider` that the root layout renders. Both return the typed `Translations` object,
+`I18nProvider` that both root layouts render. Both return the typed `Translations` object,
 not a lookup function, so a key is a property access that TypeScript checks.
 
 ## Files
 
 | File | Responsibility |
 |---|---|
-| `apps/blog/i18n/settings.ts` | `Locale` and `DEFAULT_LOCALE`; client-safe |
+| `apps/blog/i18n/settings.ts` | `Locale`, `DEFAULT_LOCALE`, and `PUBLISHED_LOCALES`; client-safe |
 | `apps/blog/i18n/types.ts` | `Translations`, the type of the Japanese file; type-only |
 | `apps/blog/i18n/translations.ts` | `server-only`; `getTranslations()` and `getTranslationsForLocale(locale)` |
 | `apps/blog/i18n/requestLocale.ts` | `getLocale()`; the only module that reads the request locale |
+| `apps/blog/i18n/resolvePageLocale.ts` | `resolvePageLocale(params)`, the check that a page's locale is published |
 | `apps/blog/i18n/I18nProvider.tsx` | Client module: `I18nProvider`, `useLocale()`, and `useTranslations()` |
 | `apps/blog/i18n/localizedPath.ts` | `localizedPath(locale, path)`, the public path of a page; pure and client-safe |
 | `apps/blog/i18n/formatMessage.ts` | Replaces `{name}` placeholders; pure and client-safe |
@@ -39,6 +40,21 @@ never pulls in `translations.ts`.
 - A runtime value is a `{name}` placeholder filled by `formatMessage`, with the same
   placeholder names in both locales.
 
+## Routes
+
+- Public pages live under `apps/blog/app/[locale]/` and admin pages under
+  `apps/blog/app/(admin)/`; each tree has its own root layout, and both render
+  `RootDocument`. A rewrite in `apps/blog/next.config.mjs` serves an unprefixed URL from the
+  default locale's route.
+- Every page and every `generateMetadata` under `[locale]` first awaits
+  `resolvePageLocale(params)`, which calls `notFound()` for a locale outside
+  `PUBLISHED_LOCALES`, before it reads data. A segment with a `loading.tsx` also has a
+  `layout.tsx` that awaits it, because streaming fixes the status at 200 before the page runs.
+- `generateStaticParams` returns published locales only. The root layout never calls
+  `notFound()`, because the 404 page renders inside it.
+- Revalidate a page by its `/[locale]/...` pattern or its route path, never by its public
+  path: `apps/blog/server/lib/revalidation.ts` maps the public paths that callers send.
+
 ## Server Code
 
 - A Server Component or `generateMetadata` awaits `getTranslations()`, which resolves the
@@ -46,10 +62,12 @@ never pulls in `translations.ts`.
 - A route file with translated metadata exports `generateMetadata`, not a `metadata`
   object. No module reads translations at module level.
 - Code that already holds a locale or runs outside a page render — a server action, a route
-  handler, a metadata file such as the manifest, and the root layout — calls the synchronous
+  handler, a metadata file such as the manifest, and a root layout — calls the synchronous
   `getTranslationsForLocale(locale)`.
-- Every route renders `DEFAULT_LOCALE`, which `getLocale()` returns. Code that needs the
-  request locale calls `getLocale()` or `getTranslations()` and never reads the request.
+- `getLocale()` returns the `[locale]` segment, and `DEFAULT_LOCALE` for an admin route or an
+  unknown segment. A page takes its locale from `resolvePageLocale(params)`; other server
+  components call `getLocale()` or `getTranslations()`. Route handlers and server actions
+  cannot call either, because root params do not exist there.
 
 ```tsx
 export async function OrderSummary() {
@@ -63,10 +81,10 @@ export async function OrderSummary() {
 
 - A Client Component calls `useTranslations()` with its other hooks. The hook throws when
   no `I18nProvider` is mounted.
-- The root layout renders the one `I18nProvider`, with the locale and the whole
+- Each root layout renders the one `I18nProvider` of its tree, with the locale and the whole
   translations object. Components do not render their own provider.
 - `global-error` replaces the root layout, so it renders its own `I18nProvider` from the
-  locale JSON and reads its own title and description from that file. It is the only
+  locale JSON of the path's locale segment and reads its own title and description from that file. It is the only
   production module outside `translations.ts` that imports a locale file's values; client code never
   imports `translations.ts`.
 - Read a key by its full path (`translations.quantityStepper.increase`) so its uses stay
@@ -133,7 +151,8 @@ user-facing string in app code that is not one of the cases below is a key in bo
 - `apps/blog/vitest.config.mts` aliases `server-only` to an empty stub and `requestLocale`
   to `requestLocaleStub.ts`, so tests import route files and `getTranslations()` without
   mocking them. A test of another locale mocks `requestLocale` or mounts `I18nProvider`
-  with that locale's file.
+  with that locale's file. The test of `requestLocale` itself imports `./requestLocale.js`,
+  which the alias does not match.
 - `apps/blog/.storybook/preview.tsx` wraps every story in `I18nProvider` with the Japanese
   translations, and `apps/blog/.storybook/main.ts` maps `requestLocale` to the same stub.
   Stories pass no text.

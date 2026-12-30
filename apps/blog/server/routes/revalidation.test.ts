@@ -46,11 +46,12 @@ describe('revalidationRoutes', () => {
       const body = await res.json();
       expect(body.revalidated).toBe(true);
       expect(mockRevalidatePath.mock.calls).toEqual([
-        ['/blog', 'page'],
-        ['/blog/[id]/[slug]', 'page'],
-        ['/category/[category]', 'page'],
-        ['/concept', 'page'],
-        ['/feed.xml'],
+        ['/[locale]/blog', 'page'],
+        ['/[locale]/blog/[id]/[slug]', 'page'],
+        ['/[locale]/category/[category]', 'page'],
+        ['/[locale]/concept', 'page'],
+        ['/[locale]/feed.xml', 'layout'],
+        ['/sitemap.xml'],
       ]);
     });
 
@@ -92,7 +93,7 @@ describe('revalidationRoutes', () => {
 
       const statusOk = 200;
       expect(res.status).toBe(statusOk);
-      expect(mockRevalidatePath).toHaveBeenCalledWith(path);
+      expect(mockRevalidatePath).toHaveBeenCalledWith('/ja/blog/my-post');
     });
 
     it('returns 500 when revalidating a specific path fails', async () => {

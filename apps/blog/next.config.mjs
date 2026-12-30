@@ -60,17 +60,32 @@ const config = {
         destination: '/blog',
         permanent: true,
       },
+      {
+        source: '/en',
+        destination: '/en/blog',
+        permanent: true,
+      },
+      // Temporary: if a host checked the rewritten /ja/... path against these
+      // rules again, browsers would keep a permanent redirect loop.
+      {
+        source: '/ja',
+        destination: '/blog',
+        permanent: false,
+      },
+      {
+        source: '/ja/:path*',
+        destination: '/:path*',
+        permanent: false,
+      },
     ];
   },
-  // Routing canary (#656): the default-locale rewrite's shape — a lookahead
-  // parameter and a rest parameter, both used by the destination — confined to
-  // /rewrite-canary/blog so that no real URL is rewritten.
+  // The default locale has no prefix in public URLs. An array is applied after
+  // the file system check, so admin, API, metadata and public files win.
   async rewrites() {
     return [
       {
-        source:
-          '/rewrite-canary/:first((?!(?:en|ja|api|_next)(?:/|$))blog)/:rest*',
-        destination: '/:first/:rest*',
+        source: '/:first((?!(?:en|ja|api|_next)(?:/|$))[^/]+)/:rest*',
+        destination: '/ja/:first/:rest*',
       },
     ];
   },

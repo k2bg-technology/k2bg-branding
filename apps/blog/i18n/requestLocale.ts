@@ -1,7 +1,14 @@
-import { DEFAULT_LOCALE, type Locale } from './settings';
+import { locale } from 'next/root-params';
 
-// Routes carry no locale segment, so every request resolves to the default
-// locale. This is the only module that reads the request locale.
+import { DEFAULT_LOCALE, isLocale, type Locale } from './settings';
+
+// The only module that reads the request locale. Admin routes have no locale
+// segment, and an unknown segment renders the default locale's 404 page.
 export async function getLocale(): Promise<Locale> {
-  return DEFAULT_LOCALE;
+  // Generated types omit the param because the admin root layout maps to "/".
+  const requestedLocale: string | undefined = await locale();
+
+  return requestedLocale !== undefined && isLocale(requestedLocale)
+    ? requestedLocale
+    : DEFAULT_LOCALE;
 }

@@ -309,7 +309,7 @@ the Storybook docs in `packages/ui`.)
 
 Blog: UI text lives in `ja` / `en` translation files under `apps/blog/i18n/`, with no i18n
 library. Server Components read it with `getTranslations()`; Client Components read it with
-`useTranslations()` under the root layout's `I18nProvider`. Detailed conventions:
+`useTranslations()` under the `I18nProvider` that both root layouts render. Detailed conventions:
 `.claude/rules/blog-i18n-guidelines.md`.
 
 ## Environment Variables

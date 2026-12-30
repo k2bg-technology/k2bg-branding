@@ -478,7 +478,10 @@ describe('PUT /content', () => {
           locale: importedPost.locale,
         }))
       ).toEqual(expectedPosts);
-      expect(revalidatePath).toHaveBeenCalledWith('/blog/[id]/[slug]', 'page');
+      expect(revalidatePath).toHaveBeenCalledWith(
+        '/[locale]/blog/[id]/[slug]',
+        'page'
+      );
     }
   );
 });

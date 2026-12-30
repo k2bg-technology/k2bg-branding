@@ -85,7 +85,7 @@ Two protection layers are required:
 | Layer               | Location                                       | Responsibility                                                       |
 | ------------------- | ---------------------------------------------- | -------------------------------------------------------------------- |
 | Optimistic redirect | `middleware.ts` matcher for `/settings/:path*` | Cheaply redirect to `/login` when the session cookie is absent       |
-| Authoritative gate  | `app/settings/layout.tsx` server component     | Call `getSession`; redirect to `/login` when no valid session exists |
+| Authoritative gate  | `app/(admin)/settings/layout.tsx` server component | Call `getSession`; redirect to `/login` when no valid session exists |
 
 The middleware is an optimization. The server-side layout check is the security boundary.
 

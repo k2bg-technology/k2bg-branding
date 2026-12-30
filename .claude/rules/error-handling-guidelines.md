@@ -62,8 +62,8 @@ Canonical: `apps/blog/modules/post/use-cases/shared/errors.ts` (`UseCaseError`,
 
 ## Next.js Page Boundary (`apps/blog/app/`)
 
-Canonical: `apps/blog/app/search/page.tsx` and
-`apps/blog/app/category/[category]/page.tsx`.
+Canonical: `apps/blog/app/[locale]/search/page.tsx` and
+`apps/blog/app/[locale]/category/[category]/page.tsx`.
 
 - When a page-level fetch fails, discriminate before reacting: `UseCaseError` →
   `logger.warn` (expected application failure); anything else → `logger.error`
@@ -72,8 +72,9 @@ Canonical: `apps/blog/app/search/page.tsx` and
   bugs as 404s and hides the cause from logs.
 - `generateMetadata` MUST handle errors symmetrically with its page component: the
   same call gets the same discrimination, not a different (or missing) catch.
-- Rendering errors are caught by the global boundaries (`apps/blog/app/error.tsx`,
-  `apps/blog/app/not-found.tsx`) — do not add per-page try/catch around rendering.
+- Rendering errors are caught by the boundaries under each root layout
+  (`apps/blog/app/[locale]/error.tsx`, `apps/blog/app/[locale]/not-found.tsx`,
+  `apps/blog/app/(admin)/error.tsx`) — do not add per-page try/catch around rendering.
 - Observatory dashboards degrade instead of 404ing: the async section component
   awaits the fetch, logs with `logger.error`, and renders an inline unavailable
   state (canonical: `apps/observatory/components/table-catalog/TableCatalog.tsx`).

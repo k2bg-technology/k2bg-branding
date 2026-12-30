@@ -442,8 +442,8 @@ The blog is hosted on **AWS Amplify** (`aws amplifygen3`, Next.js SSR).
   push to `main` (and on `workflow_dispatch`) and deploys to the `production` environment. It
   assumes the `k2bg-blog-amplify-deploy` IAM role via GitHub OIDC (ARN in the
   `AWS_DEPLOY_ROLE_ARN` repository secret; assumable only from this repository's `main` ref).
-  After the deploy it requests `/blog`, deploys once more when the page does not respond, and
-  fails when it still does not — the result is visible as a GitHub check on `main`.
+  After the deploy it requests `/blog`, deploys once more when the page does not answer 200,
+  and fails when it still does not — the result is visible as a GitHub check on `main`.
 - **Amplify's Git triggers**: deploy-on-push and pull request previews are disabled, so the
   workflow is the only automatic deploy. UI changes are verified locally and via Chromatic.
 - **Database**: the app has an Amplify backend, so each environment has its own backend
@@ -465,11 +465,14 @@ The blog is hosted on **AWS Amplify** (`aws amplifygen3`, Next.js SSR).
 apps/blog/
 ├── app/                       # Next.js App Router
 │   ├── api/[[...route]]/      # Catch-all route handler (delegates to Hono)
-│   ├── blog/                  # Blog pages
-│   ├── category/              # Category pages
-│   ├── contact/               # Contact page
-│   ├── search/                # Search page
-│   ├── concept/               # Concept page
+│   ├── [locale]/              # Public pages (root layout; Japanese URLs have no prefix)
+│   │   ├── blog/              # Blog pages
+│   │   ├── category/          # Category pages
+│   │   ├── contact/           # Contact page
+│   │   ├── search/            # Search page
+│   │   ├── concept/           # Concept page
+│   │   └── feed.xml/          # RSS feed
+│   ├── (admin)/               # Login and settings (root layout, Japanese)
 │   └── _mail-templates/       # Email templates (Handlebars)
 ├── i18n/                      # UI translations (ja, en), provider and hooks
 ├── server/                    # Hono API server
