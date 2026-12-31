@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
+import type { Locale } from '../../../i18n/settings';
 import { ContactRateLimitExceededError } from '../../../modules/contact/use-cases';
 import { contactFormAction } from './contactFormAction';
 
@@ -62,6 +63,7 @@ describe('contactFormAction', () => {
       name: 'John Doe',
       email: 'john@example.com',
       message: 'Test message',
+      locale: 'ja' as const,
       token: 'valid-token',
       additionalField: 'Excluded from the validated contact',
     };
@@ -81,6 +83,7 @@ describe('contactFormAction', () => {
       name: data.name,
       email: data.email,
       message: data.message,
+      locale: 'ja',
     });
   });
 
@@ -89,6 +92,7 @@ describe('contactFormAction', () => {
       name: 'John Doe',
       email: 'invalid-email',
       message: 'Test message',
+      locale: 'ja' as const,
       token: 'valid-token',
     };
 
@@ -101,12 +105,43 @@ describe('contactFormAction', () => {
     expect(mockSendEmailExecute).not.toHaveBeenCalled();
   });
 
+  it('reports invalid contact data in the submitted locale', async () => {
+    const data = {
+      name: 'John Doe',
+      email: 'invalid-email',
+      message: 'Test message',
+      locale: 'en' as const,
+      token: 'valid-token',
+    };
+
+    await expect(contactFormAction(data)).rejects.toThrow(
+      JSON.stringify({ email: ['Please enter a valid email address'] })
+    );
+  });
+
+  it('rejects an unsupported locale before rate limiting, captcha verification, or email delivery', async () => {
+    const data = {
+      name: 'John Doe',
+      email: 'john@example.com',
+      message: 'Test message',
+      locale: 'fr' as Locale,
+      token: 'valid-token',
+    };
+
+    await expect(contactFormAction(data)).rejects.toThrow('Unsupported locale');
+
+    expect(mockEnforceContactRateLimitExecute).not.toHaveBeenCalled();
+    expect(mockVerify).not.toHaveBeenCalled();
+    expect(mockSendEmailExecute).not.toHaveBeenCalled();
+  });
+
   it('rejects failed captcha verification without sending an email', async () => {
     mockVerify.mockResolvedValue({ success: false });
     const data = {
       name: 'John Doe',
       email: 'john@example.com',
       message: 'Test message',
+      locale: 'ja' as const,
       token: 'invalid-token',
     };
 
@@ -125,6 +160,7 @@ describe('contactFormAction', () => {
       name: 'John Doe',
       email: 'john@example.com',
       message: 'Test message',
+      locale: 'ja' as const,
       token: 'valid-token',
     };
 

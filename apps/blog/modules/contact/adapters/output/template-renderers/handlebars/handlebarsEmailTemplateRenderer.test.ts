@@ -39,7 +39,7 @@ describe('HandlebarsEmailTemplateRenderer', () => {
     process.cwd(),
     'app',
     '_mail-templates',
-    'contact.hbs'
+    'contact.ja.hbs'
   );
 
   beforeEach(() => {
@@ -109,12 +109,36 @@ describe('HandlebarsEmailTemplateRenderer', () => {
       const sut = new HandlebarsEmailTemplateRenderer();
       const contact = createContact();
 
-      const result = sut.renderVisitorConfirmation(contact);
+      const result = sut.renderVisitorConfirmation(contact, 'ja');
 
       expect(result).toBe(
         '<h1>John Doe</h1><p></p><img src="https://example.com/logo.png"><footer>2024</footer>'
       );
     });
+
+    it.each([
+      {
+        locale: 'ja',
+        greeting: 'お問合せいただきありがとうございます、John Doe 様！',
+      },
+      { locale: 'en', greeting: 'Thank you for your inquiry, John Doe!' },
+    ] as const)(
+      'renders the $locale template file with the visitor name',
+      async ({ locale, greeting }) => {
+        const { generateHtmlTemplate } =
+          await vi.importActual<typeof import('../../../shared')>(
+            '../../../shared'
+          );
+        mockGenerateHtmlTemplate.mockImplementation(generateHtmlTemplate);
+        const sut = new HandlebarsEmailTemplateRenderer();
+        const contact = createContact();
+
+        const result = sut.renderVisitorConfirmation(contact, locale);
+
+        expect(result).toContain(`<html lang="${locale}">`);
+        expect(result).toContain(greeting);
+      }
+    );
 
     it('throws RepositoryError when generateHtmlTemplate fails', () => {
       const originalError = new Error('Template file not found');
@@ -124,13 +148,13 @@ describe('HandlebarsEmailTemplateRenderer', () => {
       const sut = new HandlebarsEmailTemplateRenderer();
       const contact = createContact();
 
-      expect(() => sut.renderVisitorConfirmation(contact)).toThrow(
+      expect(() => sut.renderVisitorConfirmation(contact, 'ja')).toThrow(
         RepositoryError
       );
-      expect(() => sut.renderVisitorConfirmation(contact)).toThrow(
+      expect(() => sut.renderVisitorConfirmation(contact, 'ja')).toThrow(
         'Failed to render email template'
       );
-      expect(() => sut.renderVisitorConfirmation(contact)).toThrow(
+      expect(() => sut.renderVisitorConfirmation(contact, 'ja')).toThrow(
         expect.objectContaining({ cause: originalError })
       );
     });

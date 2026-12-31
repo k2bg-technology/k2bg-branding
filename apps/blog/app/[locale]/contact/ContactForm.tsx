@@ -7,13 +7,14 @@ import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { Button, Form, useToast } from 'ui';
 
-import { useTranslations } from '../../../i18n/I18nProvider';
+import { useLocale, useTranslations } from '../../../i18n/I18nProvider';
 
 import { contactFormAction } from './contactFormAction';
 import { createContactSchema } from './contactSchema';
 
 export function ContactForm() {
   const translations = useTranslations().contact.form;
+  const locale = useLocale();
   const captchaRef = useRef<HCaptcha>(null);
   const [captchaToken, setCaptchaToken] = useState<string | null>(null);
   const { toast } = useToast();
@@ -75,6 +76,7 @@ export function ContactForm() {
 
         sendContact.mutate({
           ...visitor,
+          locale,
           token: captchaToken || '',
         });
       })}
