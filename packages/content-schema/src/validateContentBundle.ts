@@ -18,8 +18,8 @@ function isNonEmptyString(value: unknown): value is string {
   return typeof value === 'string' && value.length > 0;
 }
 
-// Names an item by the identity its format gives it, read from the raw input:
-// version 2 posts and pages by id and locale, every other item by id.
+// Names an item by its identity, read from the raw input: posts and pages by
+// id and locale, every other item by id.
 function identifyItem(
   input: unknown,
   collection: string,
@@ -31,9 +31,7 @@ function identifyItem(
   const entry: unknown = Array.isArray(entries) ? entries[index] : undefined;
   if (!isRecord(entry) || !isNonEmptyString(entry.id)) return indexed;
 
-  const isLocalized =
-    input.formatVersion === 2 &&
-    (collection === 'posts' || collection === 'pages');
+  const isLocalized = collection === 'posts' || collection === 'pages';
   if (!isLocalized) return `${collection}/${entry.id}`;
   if (!isNonEmptyString(entry.locale)) return indexed;
   return `${collection}/${entry.id}@${entry.locale}`;
