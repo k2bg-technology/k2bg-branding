@@ -54,7 +54,7 @@ export function mapContentBundle(
       images.push({
         id: item.id,
         sourceUrl: item.heroImage ?? null,
-        item: getBundleItemKey(bundle.formatVersion, collection, item),
+        item: getBundleItemKey(collection, item),
         field: 'heroImage',
       });
     }
@@ -86,7 +86,7 @@ export function mapContentBundle(
   return {
     success: true,
     content: {
-      locales: bundle.formatVersion === 1 ? [Locale.JA] : Object.values(Locale),
+      locales: Object.values(Locale),
       posts: posts.posts,
       authors: posts.authors,
       media: media.media,

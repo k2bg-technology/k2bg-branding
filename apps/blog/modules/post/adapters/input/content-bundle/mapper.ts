@@ -25,13 +25,10 @@ export type ContentBundleMappingResult =
   | { success: false; issues: ContentBundleIssue[] };
 
 export function getBundleItemKey(
-  formatVersion: ContentBundle['formatVersion'],
   collection: 'posts' | 'pages',
   item: Pick<LocalizedPost, 'id' | 'locale'>
 ): string {
-  return formatVersion === 1
-    ? `${collection}/${item.id}`
-    : `${collection}/${item.id}@${item.locale}`;
+  return `${collection}/${item.id}@${item.locale}`;
 }
 
 export function contentBundleToPosts(
@@ -81,7 +78,6 @@ export function contentBundleToPosts(
       if (!(error instanceof DomainError)) throw error;
       issues.push({
         item: getBundleItemKey(
-          bundle.formatVersion,
           item.type === 'ARTICLE' ? 'posts' : 'pages',
           item
         ),

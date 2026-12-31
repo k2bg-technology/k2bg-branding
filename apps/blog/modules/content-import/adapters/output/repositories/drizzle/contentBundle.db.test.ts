@@ -29,11 +29,11 @@ describe('Markdown bundle embeds', () => {
 
   it('imports all five embed types and reads them from the database through the fetch use cases', async () => {
     const bundle = {
-      formatVersion: 1,
-      locale: 'ja',
+      formatVersion: 2,
       posts: [
         {
           id: '550e8400-e29b-41d4-a716-446655440000',
+          locale: 'ja',
           title: 'Embed examples',
           type: 'ARTICLE',
           status: 'PUBLISHED',

@@ -36,7 +36,7 @@ describe('ImportContentBundle', () => {
     const bundle: Pick<
       ContentImportInput,
       'formatVersion' | 'locales' | 'authors'
-    > = { formatVersion: 1, locales: ['ja'], authors: [] };
+    > = { formatVersion: 2, locales: ['ja'], authors: [] };
     await repository.replaceAll({
       ...bundle,
       commitSha: 'a'.repeat(40),

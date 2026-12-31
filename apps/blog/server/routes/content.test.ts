@@ -22,6 +22,7 @@ vi.mock('next/cache', () => ({
 const commitSha = 'a'.repeat(40);
 const post = {
   id: '550e8400-e29b-41d4-a716-446655440000',
+  locale: 'ja',
   title: 'File post',
   type: 'ARTICLE',
   status: 'PUBLISHED',
@@ -36,8 +37,7 @@ const post = {
   updatedAt: '2024-01-01T00:00:00Z',
 };
 const bundle = {
-  formatVersion: 1,
-  locale: 'ja',
+  formatVersion: 2,
   posts: [post],
   pages: [],
   authors: {},
@@ -83,9 +83,14 @@ describe('PUT /content', () => {
       code: 'INVALID_JSON',
     },
     {
-      name: 'unsupported version',
+      name: 'a version 1 bundle',
       header: commitSha,
-      body: JSON.stringify({ ...bundle, formatVersion: 3 }),
+      body: JSON.stringify({
+        ...bundle,
+        formatVersion: 1,
+        locale: 'ja',
+        posts: [],
+      }),
       code: 'UNSUPPORTED_FORMAT_VERSION',
     },
   ])('rejects $name before importing', async ({ header, body, code }) => {
@@ -135,7 +140,7 @@ describe('PUT /content', () => {
         status: 422,
         issues: expect.arrayContaining([
           expect.objectContaining({
-            item: `posts/${post.id}`,
+            item: `posts/${post.id}@ja`,
             message: expect.any(String),
           }),
         ]),
@@ -202,7 +207,7 @@ describe('PUT /content', () => {
       details: {
         issues: [
           {
-            item: `posts/${post.id}`,
+            item: `posts/${post.id}@ja`,
             field: 'heroImage',
             message: 'Image is missing from the bundle and Cloudinary',
           },
@@ -221,7 +226,7 @@ describe('PUT /content', () => {
       details: {
         issues: [
           {
-            item: `posts/${post.id}`,
+            item: `posts/${post.id}@ja`,
             field: 'heroImage',
             message: 'Image upload failed',
           },
@@ -407,81 +412,58 @@ describe('PUT /content', () => {
     expect(revalidatePath).not.toHaveBeenCalled();
   });
 
-  it.each([
-    {
-      formatVersion: 1,
-      body: bundle,
-      locales: ['ja'],
-      expectedPosts: [{ id: post.id, locale: 'ja' }],
-    },
-    {
-      formatVersion: 2,
-      body: {
+  it('imports a bundle with every locale in its replace scope and revalidates public pages', async () => {
+    const result = {
+      upsertedCount: 1,
+      unpublishedCount: 2,
+      takenOverPostIds: [post.id],
+      mediaUpsertedCount: 3,
+      mediaArchivedCount: 4,
+      affiliateUpsertedCount: 5,
+      affiliateArchivedCount: 6,
+    };
+    const useCase = new ImportContentBundle(
+      { replaceAll: async () => result },
+      existingImageStore,
+      logger,
+      () => performance.now()
+    );
+    const execute = vi.spyOn(useCase, 'execute');
+    vi.mocked(createImportContentBundleUseCase).mockReturnValue(useCase);
+    const sut = new Hono().route('/', contentRoutes);
+
+    const response = await sut.request('/content', {
+      method: 'PUT',
+      headers: { 'x-content-commit-sha': commitSha },
+      body: JSON.stringify({
+        ...bundle,
+        posts: [post, { ...post, locale: 'en', title: 'English file post' }],
+      }),
+    });
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(result);
+    expect(execute).toHaveBeenCalledWith(
+      expect.objectContaining({
+        commitSha,
         formatVersion: 2,
-        posts: [
-          { ...post, locale: 'ja' },
-          { ...post, locale: 'en', title: 'English file post' },
-        ],
-        pages: [],
-        authors: {},
-        media: [],
-        affiliates: [],
-      },
-      locales: ['ja', 'en'],
-      expectedPosts: [
-        { id: post.id, locale: 'ja' },
-        { id: post.id, locale: 'en' },
-      ],
-    },
-  ])(
-    'imports a format version $formatVersion bundle within its replace scope and revalidates public pages',
-    async ({ formatVersion, body, locales, expectedPosts }) => {
-      const result = {
-        upsertedCount: 1,
-        unpublishedCount: 2,
-        takenOverPostIds: [post.id],
-        mediaUpsertedCount: 3,
-        mediaArchivedCount: 4,
-        affiliateUpsertedCount: 5,
-        affiliateArchivedCount: 6,
-      };
-      const useCase = new ImportContentBundle(
-        { replaceAll: async () => result },
-        existingImageStore,
-        logger,
-        () => performance.now()
-      );
-      const execute = vi.spyOn(useCase, 'execute');
-      vi.mocked(createImportContentBundleUseCase).mockReturnValue(useCase);
-      const sut = new Hono().route('/', contentRoutes);
-
-      const response = await sut.request('/content', {
-        method: 'PUT',
-        headers: { 'x-content-commit-sha': commitSha },
-        body: JSON.stringify(body),
-      });
-
-      expect(response.status).toBe(200);
-      expect(await response.json()).toEqual(result);
-      expect(execute).toHaveBeenCalledWith(
-        expect.objectContaining({
-          commitSha,
-          formatVersion,
-          locales,
-          authors: [],
-        }),
-        { deadline: expect.any(Number) }
-      );
-      expect(
-        execute.mock.calls[0][0].posts.map((importedPost) => ({
-          id: importedPost.id.getValue(),
-          locale: importedPost.locale,
-        }))
-      ).toEqual(expectedPosts);
-      expect(revalidatePath).toHaveBeenCalledWith(
-        '/[locale]/blog/[id]/[slug]',
-        'page'
-      );
-    }
-  );
+        locales: ['ja', 'en'],
+        authors: [],
+      }),
+      { deadline: expect.any(Number) }
+    );
+    expect(
+      execute.mock.calls[0][0].posts.map((importedPost) => ({
+        id: importedPost.id.getValue(),
+        locale: importedPost.locale,
+      }))
+    ).toEqual([
+      { id: post.id, locale: 'ja' },
+      { id: post.id, locale: 'en' },
+    ]);
+    expect(revalidatePath).toHaveBeenCalledWith(
+      '/[locale]/blog/[id]/[slug]',
+      'page'
+    );
+  });
 });

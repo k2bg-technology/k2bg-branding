@@ -27,7 +27,7 @@ function createItem(overrides: Partial<BundlePost> = {}): BundlePost {
 }
 function createBundle(overrides: Partial<ContentBundle> = {}): ContentBundle {
   return {
-    formatVersion: 1,
+    formatVersion: 2,
     posts: [],
     pages: [],
     authors: {},
@@ -139,12 +139,12 @@ describe('contentBundleToPosts', () => {
       success: false,
       issues: [
         {
-          item: 'posts/550e8400-e29b-41d4-a716-446655440000',
+          item: 'posts/550e8400-e29b-41d4-a716-446655440000@ja',
           field: '',
           message: expect.any(String),
         },
         {
-          item: 'pages/550e8400-e29b-41d4-a716-446655440000',
+          item: 'pages/550e8400-e29b-41d4-a716-446655440000@ja',
           field: '',
           message: expect.any(String),
         },
@@ -154,7 +154,6 @@ describe('contentBundleToPosts', () => {
 
   it('maps each item under its own locale', () => {
     const bundle = createBundle({
-      formatVersion: 2,
       posts: [
         createItem(),
         createItem({
@@ -181,9 +180,8 @@ describe('contentBundleToPosts', () => {
     ]);
   });
 
-  it('names a format version 2 item by its id and locale in a domain violation', () => {
+  it('names an item by its id and locale in a domain violation', () => {
     const bundle = createBundle({
-      formatVersion: 2,
       posts: [createItem(), createItem({ locale: 'en', content: ' ' })],
     });
     const sut = contentBundleToPosts;
