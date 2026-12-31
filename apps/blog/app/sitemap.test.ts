@@ -102,30 +102,13 @@ describe('sitemap', () => {
     );
   });
 
-  it('returns only static entries without last modified dates when fetching slugs fails', async () => {
+  it('rejects when fetching slugs fails, so the cached sitemap is kept', async () => {
     execute.mockRejectedValue(new Error('Failed to fetch slugs'));
-    vi.spyOn(console, 'error').mockImplementation(() => undefined);
     const { default: sut } = await importSitemap();
 
-    const entries = await sut();
+    const result = sut();
 
-    expect(entries).toEqual([
-      {
-        url: `${configuredBaseUrl}/blog`,
-        changeFrequency: 'weekly',
-        priority: 1,
-      },
-      {
-        url: `${configuredBaseUrl}/contact`,
-        changeFrequency: 'monthly',
-        priority: 0.8,
-      },
-      {
-        url: `${configuredBaseUrl}/concept`,
-        changeFrequency: 'monthly',
-        priority: 0.8,
-      },
-    ]);
+    await expect(result).rejects.toThrow('Failed to fetch slugs');
   });
 
   it('includes exactly the four listed category pages', async () => {

@@ -50,7 +50,9 @@ jobs:
           check_blog_page() {
             # Until the new deployment reaches the edge, the previous one answers.
             sleep 30
-            curl -fsS -o /dev/null --max-time 40 --retry 4 --retry-delay 10 --retry-all-errors "$BLOG_PAGE_URL"
+            # curl -f accepts a redirect, so a redirect loop needs the status check.
+            local status
+            status=$(curl -fsS -o /dev/null -w '%{http_code}' --max-time 40 --retry 4 --retry-delay 10 --retry-all-errors "$BLOG_PAGE_URL") && [ "$status" = 200 ]
           }
 
           deploy
