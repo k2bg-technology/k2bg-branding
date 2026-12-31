@@ -5,7 +5,7 @@ import { createHash } from 'node:crypto';
 import { verify } from 'hcaptcha';
 import { headers } from 'next/headers';
 
-import { DEFAULT_LOCALE } from '../../../i18n/settings';
+import { isLocale, type Locale } from '../../../i18n/settings';
 import { getTranslationsForLocale } from '../../../i18n/translations';
 import {
   createEnforceContactRateLimitUseCase,
@@ -31,11 +31,17 @@ async function getClientIpHash() {
 
 export async function contactFormAction(
   data: Contact & {
+    locale: Locale;
     token: string;
   }
 ): Promise<null> {
-  const { token, ...visitor } = data;
-  const translations = getTranslationsForLocale(DEFAULT_LOCALE).contact.form;
+  const { locale, token, ...visitor } = data;
+
+  if (!isLocale(locale)) {
+    throw new Error('Unsupported locale');
+  }
+
+  const translations = getTranslationsForLocale(locale).contact.form;
 
   const validatedFields = createContactSchema(
     translations.validation
@@ -74,7 +80,7 @@ export async function contactFormAction(
 
   try {
     const sendEmail = createSendEmailUseCase();
-    await sendEmail.execute(validatedFields.data);
+    await sendEmail.execute({ ...validatedFields.data, locale });
     contactLogger.info(
       { action: 'contactFormAction' },
       'Contact email sent successfully'

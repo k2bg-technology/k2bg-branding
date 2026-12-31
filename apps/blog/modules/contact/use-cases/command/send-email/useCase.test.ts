@@ -28,6 +28,7 @@ function createValidInput(): SendEmailInput {
     name: 'John Doe',
     email: 'john@example.com',
     message: 'Test message',
+    locale: 'ja',
   };
 }
 
@@ -37,37 +38,44 @@ describe('SendEmail Use Case', () => {
   });
 
   describe('execute', () => {
-    it('sends contact notification and confirmation with their subjects and rendered bodies', async () => {
-      const mockEmailSender = createMockEmailSender();
-      const fakeEmailTemplateRenderer: EmailTemplateRenderer = {
-        renderOwnerNotification: (contact) =>
-          `<html>Notification from ${contact.name.getValue()}: ${contact.message.getValue()}</html>`,
-        renderVisitorConfirmation: (contact) =>
-          `<html>Confirmation for ${contact.email.getValue()}</html>`,
-      };
-      const sut = new SendEmail(mockEmailSender, fakeEmailTemplateRenderer);
-      const input = createValidInput();
+    it.each([
+      {
+        locale: 'ja',
+        expectedVisitorSubject:
+          'John Doe 様。お問合せいただきありがとうございます。',
+      },
+      {
+        locale: 'en',
+        expectedVisitorSubject: 'Thank you for your inquiry, John Doe.',
+      },
+    ] as const)(
+      'sends the confirmation in $locale and the notification in Japanese',
+      async ({ locale, expectedVisitorSubject }) => {
+        const mockEmailSender = createMockEmailSender();
+        const fakeEmailTemplateRenderer: EmailTemplateRenderer = {
+          renderOwnerNotification: (contact) =>
+            `<html>Notification from ${contact.name.getValue()}: ${contact.message.getValue()}</html>`,
+          renderVisitorConfirmation: (contact, confirmationLocale) =>
+            `<html>${confirmationLocale} confirmation for ${contact.email.getValue()}</html>`,
+        };
+        const sut = new SendEmail(mockEmailSender, fakeEmailTemplateRenderer);
 
-      await sut.execute(input);
+        await sut.execute({ ...createValidInput(), locale });
 
-      const expectedOwnerSubject = 'John Doe 様からお問合せが届きました。';
-      const expectedVisitorSubject =
-        'John Doe 様。お問合せいただきありがとうございます。';
-
-      expect(mockEmailSender.sendToOwner).toHaveBeenCalledWith(
-        expectedOwnerSubject,
-        '<html>Notification from John Doe: Test message</html>'
-      );
-
-      const [contact, visitorSubject, visitorHtmlBody] = vi.mocked(
-        mockEmailSender.sendToVisitor
-      ).mock.calls[0] as [Contact, string, string];
-      expect(contact.email.getValue()).toBe('john@example.com');
-      expect(visitorSubject).toBe(expectedVisitorSubject);
-      expect(visitorHtmlBody).toBe(
-        '<html>Confirmation for john@example.com</html>'
-      );
-    });
+        expect(mockEmailSender.sendToOwner).toHaveBeenCalledWith(
+          'John Doe 様からお問合せが届きました。',
+          '<html>Notification from John Doe: Test message</html>'
+        );
+        const [contact, visitorSubject, visitorHtmlBody] = vi.mocked(
+          mockEmailSender.sendToVisitor
+        ).mock.calls[0] as [Contact, string, string];
+        expect(contact.email.getValue()).toBe('john@example.com');
+        expect(visitorSubject).toBe(expectedVisitorSubject);
+        expect(visitorHtmlBody).toBe(
+          `<html>${locale} confirmation for john@example.com</html>`
+        );
+      }
+    );
 
     it('sends owner notification before visitor confirmation', async () => {
       const mockEmailSender = createMockEmailSender();
@@ -92,6 +100,7 @@ describe('SendEmail Use Case', () => {
         name: '',
         email: 'john@example.com',
         message: 'Test message',
+        locale: 'ja',
       };
 
       await expect(sut.execute(invalidInput)).rejects.toThrow(
@@ -112,6 +121,7 @@ describe('SendEmail Use Case', () => {
         name: 'John Doe',
         email: 'invalid-email',
         message: 'Test message',
+        locale: 'ja',
       };
 
       await expect(sut.execute(invalidInput)).rejects.toThrow(

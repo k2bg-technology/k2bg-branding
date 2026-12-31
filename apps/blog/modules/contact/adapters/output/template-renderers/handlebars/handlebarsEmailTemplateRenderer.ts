@@ -1,8 +1,26 @@
 import { format } from 'date-fns';
 import path from 'path';
 
+import { Locale } from '../../../../../shared/locale';
 import type { Contact, EmailTemplateRenderer } from '../../../../domain';
 import { generateHtmlTemplate, RepositoryError } from '../../../shared';
+
+// Each path is spelled out, because the build includes a template in the
+// deployed bundle only when it can read the file name from the code.
+const visitorConfirmationTemplates: Record<Locale, string> = {
+  [Locale.JA]: path.join(
+    process.cwd(),
+    'app',
+    '_mail-templates',
+    'contact.ja.hbs'
+  ),
+  [Locale.EN]: path.join(
+    process.cwd(),
+    'app',
+    '_mail-templates',
+    'contact.en.hbs'
+  ),
+};
 
 export class HandlebarsEmailTemplateRenderer implements EmailTemplateRenderer {
   renderOwnerNotification(contact: Contact): string {
@@ -25,10 +43,10 @@ export class HandlebarsEmailTemplateRenderer implements EmailTemplateRenderer {
     }
   }
 
-  renderVisitorConfirmation(contact: Contact): string {
+  renderVisitorConfirmation(contact: Contact, locale: Locale): string {
     try {
       return generateHtmlTemplate(
-        path.join(process.cwd(), 'app', '_mail-templates', 'contact.hbs'),
+        visitorConfirmationTemplates[locale],
         sharedTemplateValues(contact)
       );
     } catch (error) {
