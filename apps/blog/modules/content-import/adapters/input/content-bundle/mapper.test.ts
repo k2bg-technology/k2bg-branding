@@ -1,8 +1,4 @@
-import {
-  type LocalizedPost,
-  type Post,
-  validateContentBundle,
-} from 'content-schema';
+import { type LocalizedPost, validateContentBundle } from 'content-schema';
 import { assert, describe, expect, it } from 'vitest';
 import { bundleAffiliateItems } from '../../../../affiliate/adapters/shared/testing/bundleFixtures';
 import { bundleMediaItems } from '../../../../media/adapters/shared/testing/bundleFixtures';
@@ -13,6 +9,7 @@ describe('mapContentBundle', () => {
     const sut = mapContentBundle;
     const post = {
       id: '550e8400-e29b-41d4-a716-446655440001',
+      locale: 'ja',
       title: 'Sample article',
       type: 'ARTICLE',
       status: 'PUBLISHED',
@@ -26,10 +23,9 @@ describe('mapContentBundle', () => {
       content: 'Sample content',
       createdAt: '2024-01-01T00:00:00Z',
       updatedAt: '2024-01-01T00:00:00Z',
-    } satisfies Post;
+    } satisfies LocalizedPost;
     const validation = validateContentBundle({
-      formatVersion: 1,
-      locale: 'ja',
+      formatVersion: 2,
       posts: [
         post,
         {
@@ -73,13 +69,13 @@ describe('mapContentBundle', () => {
       {
         id: '550e8400-e29b-41d4-a716-446655440001',
         sourceUrl: 'https://example.com/hero.png',
-        item: 'posts/550e8400-e29b-41d4-a716-446655440001',
+        item: 'posts/550e8400-e29b-41d4-a716-446655440001@ja',
         field: 'heroImage',
       },
       {
         id: '550e8400-e29b-41d4-a716-446655440003',
         sourceUrl: null,
-        item: 'pages/550e8400-e29b-41d4-a716-446655440003',
+        item: 'pages/550e8400-e29b-41d4-a716-446655440003@ja',
         field: 'heroImage',
       },
       {
@@ -112,11 +108,11 @@ describe('mapContentBundle', () => {
   it('reports domain violations from posts, media and affiliates together', () => {
     const sut = mapContentBundle;
     const validation = validateContentBundle({
-      formatVersion: 1,
-      locale: 'ja',
+      formatVersion: 2,
       posts: [
         {
           id: '550e8400-e29b-41d4-a716-446655440000',
+          locale: 'ja',
           title: ' ',
           type: 'ARTICLE',
           status: 'PUBLISHED',
@@ -144,7 +140,7 @@ describe('mapContentBundle', () => {
       success: false,
       issues: [
         {
-          item: 'posts/550e8400-e29b-41d4-a716-446655440000',
+          item: 'posts/550e8400-e29b-41d4-a716-446655440000@ja',
           field: '',
           message: 'Title cannot be empty',
         },
@@ -204,43 +200,21 @@ describe('mapContentBundle', () => {
     ]);
   });
 
-  it.each([
-    {
-      formatVersion: 1,
-      bundle: {
-        formatVersion: 1,
-        locale: 'ja',
-        posts: [],
-        pages: [],
-        authors: {},
-        media: [],
-        affiliates: [],
-      },
-      locales: ['ja'],
-    },
-    {
+  it('replaces every locale, including one the bundle has no posts in', () => {
+    const sut = mapContentBundle;
+    const validation = validateContentBundle({
       formatVersion: 2,
-      bundle: {
-        formatVersion: 2,
-        posts: [],
-        pages: [],
-        authors: {},
-        media: [],
-        affiliates: [],
-      },
-      locales: ['ja', 'en'],
-    },
-  ])(
-    'replaces $locales for a format version $formatVersion bundle',
-    ({ bundle, locales }) => {
-      const sut = mapContentBundle;
-      const validation = validateContentBundle(bundle);
-      assert(validation.success);
+      posts: [],
+      pages: [],
+      authors: {},
+      media: [],
+      affiliates: [],
+    });
+    assert(validation.success);
 
-      const result = sut(validation.bundle);
+    const result = sut(validation.bundle);
 
-      assert(result.success);
-      expect(result.content.locales).toEqual(locales);
-    }
-  );
+    assert(result.success);
+    expect(result.content.locales).toEqual(['ja', 'en']);
+  });
 });

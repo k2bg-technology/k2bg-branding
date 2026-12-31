@@ -186,7 +186,7 @@ describe('DrizzlePostBatchRepository', () => {
       const original = createPost();
       await new DrizzleContentImportRepository(getTestDb()).replaceAll({
         commitSha: 'a'.repeat(40),
-        formatVersion: 1,
+        formatVersion: 2,
         media: [],
         affiliates: [],
         locales: ['en'],
@@ -225,7 +225,7 @@ describe('DrizzlePostBatchRepository', () => {
     it('keeps Markdown-owned posts and skips authors used only by the skipped Notion posts', async () => {
       await new DrizzleContentImportRepository(getTestDb()).replaceAll({
         commitSha: 'a'.repeat(40),
-        formatVersion: 1,
+        formatVersion: 2,
         media: [],
         affiliates: [],
         locales: ['ja'],

@@ -3,7 +3,6 @@ import { validateCrossReferences } from './crossReferences';
 import {
   AffiliateType,
   Category,
-  DEFAULT_LOCALE,
   EmbedType,
   Locale,
   MediaType,
@@ -159,18 +158,8 @@ const pageTypeIssue = {
   message: 'pages accepts only PAGE items',
 };
 
-const bundleV1ShapeSchema = z.strictObject({
-  formatVersion: z.literal(1),
-  locale: z.literal(DEFAULT_LOCALE),
-  posts: z.array(postSchema.refine(isArticle, articleTypeIssue)),
-  pages: z.array(postSchema.refine(isPage, pageTypeIssue)),
-  media: z.array(mediaSchema),
-  affiliates: z.array(affiliateSchema),
-  authors: authorsSchema,
-});
-
-const bundleV2ShapeSchema = z.strictObject({
-  formatVersion: z.literal(2),
+const bundleShapeSchema = z.strictObject({
+  formatVersion: z.literal(CONTENT_BUNDLE_FORMAT_VERSION),
   posts: z.array(localizedPostSchema.refine(isArticle, articleTypeIssue)),
   pages: z.array(localizedPostSchema.refine(isPage, pageTypeIssue)),
   media: z.array(mediaSchema),
@@ -178,30 +167,10 @@ const bundleV2ShapeSchema = z.strictObject({
   authors: authorsSchema,
 });
 
-/** A bundle of any accepted format version, in the version 2 shape. */
-export type ContentBundle = Omit<
-  z.infer<typeof bundleV2ShapeSchema>,
-  'formatVersion'
-> & { formatVersion: 1 | 2 };
+export type ContentBundle = z.infer<typeof bundleShapeSchema>;
 
-function normalizeBundleV1({
-  locale,
-  ...bundle
-}: z.infer<typeof bundleV1ShapeSchema>): ContentBundle {
-  return {
-    ...bundle,
-    posts: bundle.posts.map((post) => ({ ...post, locale })),
-    pages: bundle.pages.map((page) => ({ ...page, locale })),
-  };
-}
-
-// Cross-references are checked before the transform: a transform runs only on a
-// shape without issues, which would hide them behind any field-level issue.
+// Discriminating on formatVersion reports another version as one issue instead
+// of one issue for every field that version shapes differently.
 export const contentBundleSchema = z.discriminatedUnion('formatVersion', [
-  bundleV1ShapeSchema
-    .superRefine((bundle, context) =>
-      validateCrossReferences(normalizeBundleV1(bundle), context)
-    )
-    .transform(normalizeBundleV1),
-  bundleV2ShapeSchema.superRefine(validateCrossReferences),
+  bundleShapeSchema.superRefine(validateCrossReferences),
 ]);

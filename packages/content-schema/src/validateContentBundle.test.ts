@@ -1,24 +1,11 @@
 import { describe, expect, it } from 'vitest';
 
 import {
-  type Affiliate,
-  type Authors,
   type ContentBundle,
   type LocalizedPost,
-  type Media,
   type Post,
   validateContentBundle,
 } from './index';
-
-type BundleV1 = {
-  formatVersion: 1;
-  locale: 'ja';
-  posts: Post[];
-  pages: Post[];
-  media: Media[];
-  affiliates: Affiliate[];
-  authors: Authors;
-};
 
 function createPost(overrides: Partial<Post> = {}): Post {
   return {
@@ -40,12 +27,11 @@ function createPost(overrides: Partial<Post> = {}): Post {
   };
 }
 
-function createBundle(): BundleV1 {
+function createBundle(): ContentBundle {
   return {
-    formatVersion: 1,
-    locale: 'ja',
+    formatVersion: 2,
     posts: [
-      createPost({
+      createLocalizedPost({
         author: 'sample-author',
         status: 'PUBLISHED',
         content: [
@@ -60,25 +46,25 @@ function createBundle(): BundleV1 {
           '::embed{id=cccccccc-cccc-8ccc-accc-ccccccccccc2 type=MEDIA_VIDEO}',
         ].join('\n'),
       }),
-      createPost({
+      createLocalizedPost({
         id: 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa2',
         slug: 'design',
         status: 'DRAFT',
         category: 'DESIGN',
       }),
-      createPost({
+      createLocalizedPost({
         id: 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa3',
         slug: 'data-science',
         status: 'PREVIEW',
         category: 'DATA_SCIENCE',
       }),
-      createPost({
+      createLocalizedPost({
         id: 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa4',
         slug: 'life-style',
         status: 'PUBLISHED',
         category: 'LIFE_STYLE',
       }),
-      createPost({
+      createLocalizedPost({
         id: 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa5',
         slug: 'other',
         status: 'ARCHIVED',
@@ -86,7 +72,7 @@ function createBundle(): BundleV1 {
       }),
     ],
     pages: [
-      createPost({
+      createLocalizedPost({
         id: 'bbbbbbbb-bbbb-7bbb-abbb-bbbbbbbbbbb1',
         slug: 'about',
         type: 'PAGE',
@@ -239,26 +225,40 @@ function createLocalizedBundle(): ContentBundle {
 }
 
 describe('validateContentBundle', () => {
-  it('accepts a representative version 1 bundle and returns it with locale ja on every post and page', () => {
+  it('accepts a representative Japanese-only bundle and returns it unchanged', () => {
     const sut = validateContentBundle;
     const bundle = createBundle();
 
     const result = sut(bundle);
 
+    expect(result).toEqual({ success: true, bundle });
+  });
+
+  it('rejects a version 1 bundle with a single format version issue', () => {
+    const sut = validateContentBundle;
+    const { formatVersion: _formatVersion, ...bundle } = createBundle();
+
+    const result = sut({
+      ...bundle,
+      formatVersion: 1,
+      locale: 'ja',
+      posts: [createPost()],
+      pages: [],
+    });
+
     expect(result).toEqual({
-      success: true,
-      bundle: {
-        formatVersion: 1,
-        posts: bundle.posts.map((post) => ({ ...post, locale: 'ja' })),
-        pages: bundle.pages.map((page) => ({ ...page, locale: 'ja' })),
-        media: bundle.media,
-        affiliates: bundle.affiliates,
-        authors: bundle.authors,
-      },
+      success: false,
+      issues: [
+        {
+          item: 'bundle',
+          field: 'formatVersion',
+          message: expect.any(String),
+        },
+      ],
     });
   });
 
-  it('accepts a 30-character tag in a version 1 bundle', () => {
+  it('accepts a 30-character tag', () => {
     const sut = validateContentBundle;
     const bundle = createBundle();
     bundle.posts[0].tags = ['a'.repeat(30)];
@@ -270,7 +270,7 @@ describe('validateContentBundle', () => {
 
   it.each<{
     scenario: string;
-    change: (bundle: BundleV1) => unknown;
+    change: (bundle: ContentBundle) => unknown;
     item: string;
     field: string;
     message?: string;
@@ -282,14 +282,8 @@ describe('validateContentBundle', () => {
       field: 'unexpected',
     },
     {
-      scenario: 'an unsupported format version',
-      change: (bundle) => ({ ...bundle, formatVersion: 3 }),
-      item: 'bundle',
-      field: 'formatVersion',
-    },
-    {
-      scenario: 'an English locale',
-      change: (bundle) => ({ ...bundle, locale: 'en' }),
+      scenario: 'a top-level locale',
+      change: (bundle) => ({ ...bundle, locale: 'ja' }),
       item: 'bundle',
       field: 'locale',
     },
@@ -306,7 +300,7 @@ describe('validateContentBundle', () => {
       change: (bundle) => {
         bundle.pages[0].slug = bundle.posts[0].slug;
       },
-      item: 'pages/bbbbbbbb-bbbb-7bbb-abbb-bbbbbbbbbbb1',
+      item: 'pages/bbbbbbbb-bbbb-7bbb-abbb-bbbbbbbbbbb1@ja',
       field: 'slug',
     },
     {
@@ -315,7 +309,7 @@ describe('validateContentBundle', () => {
         bundle.posts[0].content =
           '::embed{id=ffffffff-ffff-4fff-afff-fffffffffff1 type=MEDIA_IMAGE}';
       },
-      item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1',
+      item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1@ja',
       field: 'content',
       message: 'ffffffff-ffff-4fff-afff-fffffffffff1',
     },
@@ -328,7 +322,7 @@ describe('validateContentBundle', () => {
           '::embed{id=ffffffff-ffff-4fff-afff-fffffffffff1 type=MEDIA_IMAGE}',
         ].join('\n');
       },
-      item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1',
+      item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1@ja',
       field: 'content',
       message: 'ffffffff-ffff-4fff-afff-fffffffffff1',
     },
@@ -343,7 +337,7 @@ describe('validateContentBundle', () => {
           '::embed{id=ffffffff-ffff-4fff-afff-fffffffffff1 type=MEDIA_IMAGE}',
         ].join('\n');
       },
-      item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1',
+      item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1@ja',
       field: 'content',
       message: 'ffffffff-ffff-4fff-afff-fffffffffff1',
     },
@@ -353,7 +347,7 @@ describe('validateContentBundle', () => {
         bundle.posts[0].content =
           '::embed{id=cccccccc-cccc-8ccc-accc-ccccccccccc1 type=MEDIA_VIDEO}';
       },
-      item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1',
+      item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1@ja',
       field: 'content',
     },
     {
@@ -362,7 +356,7 @@ describe('validateContentBundle', () => {
         bundle.posts[0].content =
           '::embed{id=cccccccc-cccc-8ccc-accc-ccccccccccc2 type=MEDIA_AUDIO}';
       },
-      item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1',
+      item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1@ja',
       field: 'content',
     },
     {
@@ -370,7 +364,7 @@ describe('validateContentBundle', () => {
       change: (bundle) => {
         bundle.posts[0].content = '::embed{type=MEDIA_IMAGE}';
       },
-      item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1',
+      item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1@ja',
       field: 'content',
     },
     {
@@ -379,7 +373,7 @@ describe('validateContentBundle', () => {
         bundle.posts[0].content =
           '::embed{id=cccccccc-cccc-8ccc-accc-ccccccccccc1}';
       },
-      item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1',
+      item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1@ja',
       field: 'content',
     },
     {
@@ -388,7 +382,7 @@ describe('validateContentBundle', () => {
         bundle.posts[0].content =
           '::embed{id=cccccccc-cccc-8ccc-accc-ccccccccccc1 type=UNKNOWN}';
       },
-      item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1',
+      item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1@ja',
       field: 'content',
     },
     {
@@ -418,7 +412,7 @@ describe('validateContentBundle', () => {
       change: (bundle) => {
         bundle.posts[0].author = 'missing-author';
       },
-      item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1',
+      item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1@ja',
       field: 'author',
     },
     {
@@ -426,7 +420,7 @@ describe('validateContentBundle', () => {
       change: (bundle) => {
         bundle.posts[0].releaseDate = '2024-03-02';
       },
-      item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1',
+      item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1@ja',
       field: 'revisionDate',
     },
     {
@@ -443,7 +437,7 @@ describe('validateContentBundle', () => {
       change: (bundle) => {
         bundle.posts[0].type = 'PAGE';
       },
-      item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1',
+      item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1@ja',
       field: 'type',
     },
     {
@@ -451,7 +445,7 @@ describe('validateContentBundle', () => {
       change: (bundle) => {
         bundle.posts[0].id = 'AAAAAAAA-AAAA-4AAA-AAAA-AAAAAAAAAAA1';
       },
-      item: 'posts/AAAAAAAA-AAAA-4AAA-AAAA-AAAAAAAAAAA1',
+      item: 'posts/AAAAAAAA-AAAA-4AAA-AAAA-AAAAAAAAAAA1@ja',
       field: 'id',
     },
     {
@@ -459,7 +453,7 @@ describe('validateContentBundle', () => {
       change: (bundle) => {
         bundle.posts[0].id = 'aaaaaaaa-aaaa-1aaa-aaaa-aaaaaaaaaaa1';
       },
-      item: 'posts/aaaaaaaa-aaaa-1aaa-aaaa-aaaaaaaaaaa1',
+      item: 'posts/aaaaaaaa-aaaa-1aaa-aaaa-aaaaaaaaaaa1@ja',
       field: 'id',
     },
     {
@@ -467,7 +461,7 @@ describe('validateContentBundle', () => {
       change: (bundle) => {
         bundle.posts[0].id = 'aaaaaaaa-aaaa-4aaa-7aaa-aaaaaaaaaaa1';
       },
-      item: 'posts/aaaaaaaa-aaaa-4aaa-7aaa-aaaaaaaaaaa1',
+      item: 'posts/aaaaaaaa-aaaa-4aaa-7aaa-aaaaaaaaaaa1@ja',
       field: 'id',
     },
     {
@@ -476,7 +470,7 @@ describe('validateContentBundle', () => {
         bundle.posts[0].content =
           '[Draft](/blog/AAAAAAAA-AAAA-4AAA-AAAA-AAAAAAAAAAA2/design)';
       },
-      item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1',
+      item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1@ja',
       field: 'content',
       message: 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa2',
     },
@@ -487,7 +481,7 @@ describe('validateContentBundle', () => {
         bundle.pages[0].content =
           '[Archive][old]\n\n[old]: /blog/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa5#note';
       },
-      item: 'pages/bbbbbbbb-bbbb-7bbb-abbb-bbbbbbbbbbb1',
+      item: 'pages/bbbbbbbb-bbbb-7bbb-abbb-bbbbbbbbbbb1@ja',
       field: 'content',
       message: 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa5',
     },
@@ -531,7 +525,7 @@ describe('validateContentBundle', () => {
       change: (bundle) => {
         bundle.posts[0].releaseDate = '2023-02-29';
       },
-      item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1',
+      item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1@ja',
       field: 'releaseDate',
     },
     {
@@ -539,7 +533,7 @@ describe('validateContentBundle', () => {
       change: (bundle) => {
         bundle.posts[0].createdAt = '2024-02-29T10:00:00';
       },
-      item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1',
+      item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1@ja',
       field: 'createdAt',
     },
     {
@@ -555,7 +549,7 @@ describe('validateContentBundle', () => {
       change: (bundle) => {
         bundle.posts[0].tags = ['a'.repeat(31)];
       },
-      item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1',
+      item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1@ja',
       field: 'tags.0',
     },
   ])(
@@ -600,7 +594,7 @@ describe('validateContentBundle', () => {
     }
   );
 
-  describe('with a version 2 bundle', () => {
+  describe('with translations', () => {
     it('accepts ja and en items and returns the bundle unchanged', () => {
       const sut = validateContentBundle;
       const bundle = createLocalizedBundle();
@@ -618,16 +612,6 @@ describe('validateContentBundle', () => {
       const result = sut(bundle);
 
       expect(result).toEqual({ success: true, bundle });
-    });
-
-    it('accepts a 30-character tag', () => {
-      const sut = validateContentBundle;
-      const bundle = createLocalizedBundle();
-      bundle.posts[1].tags = ['a'.repeat(30)];
-
-      const result = sut(bundle);
-
-      expect(result).toMatchObject({ success: true });
     });
 
     it.each<{
@@ -694,12 +678,6 @@ describe('validateContentBundle', () => {
         message: 'aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa2',
       },
       {
-        scenario: 'a top-level locale',
-        change: (bundle) => ({ ...bundle, locale: 'ja' }),
-        item: 'bundle',
-        field: 'locale',
-      },
-      {
         scenario: 'an unsupported item locale',
         change: (bundle) => ({
           ...bundle,
@@ -718,14 +696,6 @@ describe('validateContentBundle', () => {
         },
         item: 'posts[0]',
         field: 'locale',
-      },
-      {
-        scenario: 'a 31-character tag',
-        change: (bundle) => {
-          bundle.posts[0].tags = ['a'.repeat(31)];
-        },
-        item: 'posts/aaaaaaaa-aaaa-4aaa-aaaa-aaaaaaaaaaa1@ja',
-        field: 'tags.0',
       },
     ])(
       'rejects $scenario and identifies its item and field',

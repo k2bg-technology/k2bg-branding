@@ -5,7 +5,7 @@
 `content-schema` defines the content bundle contract between the blog API and a
 client that builds bundles. It exports Zod schemas, inferred TypeScript types,
 const-object enums (including `Locale` and `DEFAULT_LOCALE`),
-`CONTENT_BUNDLE_FORMAT_VERSION` (the newest format version the package defines), and
+`CONTENT_BUNDLE_FORMAT_VERSION` (the format version the package accepts), and
 `validateContentBundle`.
 Validation is pure: the package performs no filesystem, network, or database I/O
 and uses no Node-only APIs.
@@ -47,12 +47,11 @@ if (result.success) {
 ```
 
 `contentBundleSchema` exports the same schema with cross-reference validation for
-callers that compose Zod schemas. It accepts both format versions and outputs the
-normalized bundle (see [Versioning](#versioning)). Item schemas (`postSchema`,
+callers that compose Zod schemas. Item schemas (`postSchema`,
 `localizedPostSchema`, `mediaSchema`, `affiliateSchema`, `authorSchema`,
 `authorsSchema`) and enum schemas (including `localeSchema`) are also public.
 Inferred item types are `Post`, `LocalizedPost` (a post with its `locale`), `Media`,
-`Affiliate`, `Author`, and `Authors`; `ContentBundle` is the normalized bundle type.
+`Affiliate`, `Author`, and `Authors`; `ContentBundle` is the bundle type.
 
 ## Bundle Format
 
@@ -66,8 +65,7 @@ accepts only `https:` URLs.
 
 | Field | Value |
 | --- | --- |
-| `formatVersion` | `1` or `2` |
-| `locale` | `ja`; present only in format version 1, rejected in format version 2 |
+| `formatVersion` | `2` |
 | `posts` | Array of posts with `type: ARTICLE` |
 | `pages` | Array of posts with `type: PAGE` |
 | `media` | Array of media items |
@@ -79,7 +77,7 @@ accepts only `https:` URLs.
 | Field | Constraint |
 | --- | --- |
 | `id` | UUID |
-| `locale` | `ja` or `en`; format version 2 only, where it is required |
+| `locale` | `ja` or `en` |
 | `title` | Non-empty string, at most 100 characters |
 | `type` | `ARTICLE` or `PAGE`, matching the collection |
 | `status` | `IDEA`, `DRAFT`, `PREVIEW`, `PUBLISHED`, or `ARCHIVED` |
@@ -153,8 +151,8 @@ not an embed and is ignored. Affiliate embeds are valid in items of any locale.
 
 ### Cross-reference rules
 
-Posts and pages are identified by `id` and `locale`; a format version 1 item has
-the locale `ja`. A translation is an item with the same `id` in another locale.
+Posts and pages are identified by `id` and `locale`. A translation is an item with
+the same `id` in another locale.
 
 1. The pair of `id` and `locale` is unique across posts and pages together. Post and
    page IDs are distinct from media, affiliate, and author IDs, and media, affiliate,
@@ -187,7 +185,7 @@ The following rules also apply:
 ### Validation issues
 
 `validateContentBundle(input: unknown)` returns either
-`{ success: true, bundle: ContentBundle }`, with the normalized bundle, or
+`{ success: true, bundle: ContentBundle }`, with the bundle as parsed, or
 `{ success: false, issues: ContentBundleIssue[] }`.
 Each issue has the same shape for Zod errors and cross-reference errors:
 
@@ -199,11 +197,10 @@ type ContentBundleIssue = {
 };
 ```
 
-`item` is `posts/<id>@<locale>` or `pages/<id>@<locale>` in a format version 2
-bundle and `posts/<id>` or `pages/<id>` in a format version 1 bundle; otherwise it is
-`media/<id>`, `affiliates/<id>`, or `authors/<key>`. The ID and locale are read from
-the input as written. An unreadable item ID, or an unreadable locale in a format
-version 2 post or page, uses an indexed fallback such as `posts[3]`.
+`item` is `posts/<id>@<locale>`, `pages/<id>@<locale>`, `media/<id>`,
+`affiliates/<id>`, or `authors/<key>`. The ID and locale are read from the input as
+written. An unreadable item ID, or an unreadable locale in a post or page, uses an
+indexed fallback such as `posts[3]`.
 Top-level errors use `bundle`. `field` is the dotted path inside the item, such as
 `slug`, `content`, `image.width`, or `subProviders.1`; an error on the item itself
 has an empty field. Messages are English and identify offending references where
@@ -211,11 +208,8 @@ useful.
 
 ## Versioning
 
-The package accepts format versions 1 and 2. `validateContentBundle` and
-`contentBundleSchema` return both in the format version 2 shape: each post and page
-of a format version 1 bundle receives `locale: 'ja'`, the top-level `locale` is
-dropped, and `formatVersion` keeps the input's value. A format version 2 bundle is
-returned as parsed.
+The package accepts format version 2 only. A bundle of any other version fails with
+one issue on `formatVersion`.
 
 A bundle format change bumps `formatVersion`. The API first accepts both the old
 and new formats, the client then moves to the new format, and the API then drops

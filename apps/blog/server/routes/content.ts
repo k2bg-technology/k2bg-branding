@@ -1,5 +1,9 @@
 import { createRoute, OpenAPIHono, z } from '@hono/zod-openapi';
-import { type ContentBundleIssue, validateContentBundle } from 'content-schema';
+import {
+  CONTENT_BUNDLE_FORMAT_VERSION,
+  type ContentBundleIssue,
+  validateContentBundle,
+} from 'content-schema';
 import type { Context } from 'hono';
 import { createImportContentBundleUseCase } from '../../infrastructure/di';
 import { mapContentBundle } from '../../modules/content-import/adapters/input/content-bundle/mapper';
@@ -22,7 +26,6 @@ import {
 import { ErrorResponseSchema } from '../schemas/shared';
 
 const IMPORT_BUDGET_MS = 50_000;
-const ACCEPTED_FORMAT_VERSIONS: readonly unknown[] = [1, 2];
 const RETRY_AFTER_SECONDS = '5';
 
 const importContentRoute = createRoute({
@@ -133,7 +136,7 @@ contentRoutes.openapi(
       typeof input !== 'object' ||
       input === null ||
       !('formatVersion' in input) ||
-      !ACCEPTED_FORMAT_VERSIONS.includes(input.formatVersion)
+      input.formatVersion !== CONTENT_BUNDLE_FORMAT_VERSION
     ) {
       return invalidContent(c, 'UNSUPPORTED_FORMAT_VERSION');
     }

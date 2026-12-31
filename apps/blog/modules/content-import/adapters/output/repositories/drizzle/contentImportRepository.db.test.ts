@@ -29,7 +29,7 @@ import { DrizzleContentImportRepository } from './contentImportRepository';
 const commitSha = 'a'.repeat(40);
 const input: Omit<ContentImportInput, 'posts'> = {
   commitSha,
-  formatVersion: 1,
+  formatVersion: 2,
   locales: ['ja'],
   authors: [],
   media: [],
@@ -61,7 +61,6 @@ async function seedNotionAndMarkdownRows(
   await new DrizzlePostBatchRepository(getTestDb()).upsertAll([notion], []);
   await repository.replaceAll({
     ...input,
-    formatVersion: 2,
     locales: ['ja', 'en'],
     posts: [createPost(), createPost({ locale: 'en' })],
   });
@@ -101,7 +100,7 @@ describe('DrizzleContentImportRepository', () => {
     expect(await getTestDb().select().from(contentImports)).toEqual([
       expect.objectContaining({
         commitSha,
-        formatVersion: 1,
+        formatVersion: 2,
         upsertedCount: 1,
         unpublishedCount: 0,
       }),
@@ -233,7 +232,6 @@ describe('DrizzleContentImportRepository', () => {
     const { upsertedCount, unpublishedCount, takenOverPostIds } =
       await sut.replaceAll({
         ...input,
-        formatVersion: 2,
         locales: ['ja', 'en'],
         posts: [createPost(), createEnglishPost()],
       });
