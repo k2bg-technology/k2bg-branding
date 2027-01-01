@@ -46,6 +46,9 @@ never pulls in `translations.ts`.
   `apps/blog/app/(admin)/`; each tree has its own root layout, and both render
   `RootDocument`. A rewrite in `apps/blog/next.config.mjs` serves an unprefixed URL from the
   default locale's route.
+- A public page that reads `searchParams` is listed in the matcher of `apps/blog/proxy.ts`,
+  which rewrites its RSC requests, because the `next.config.mjs` rewrite drops the query from
+  the client router's cache key and a link that changes only the query shows the old page.
 - Every page and every `generateMetadata` under `[locale]` first awaits
   `resolvePageLocale(params)`, which calls `notFound()` for a locale outside
   `PUBLISHED_LOCALES`, before it reads data. A segment with a `loading.tsx` also has a

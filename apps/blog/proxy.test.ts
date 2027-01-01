@@ -16,15 +16,18 @@ describe('proxy', () => {
     vi.clearAllMocks();
   });
 
-  it('redirects to login when the session cookie is absent', () => {
-    mockGetSessionCookie.mockReturnValue(null);
-    const request = new NextRequest(new URL('http://localhost/settings'));
+  it.each(['/settings', '/%73ettings'])(
+    'redirects %s to login when the session cookie is absent',
+    (path) => {
+      mockGetSessionCookie.mockReturnValue(null);
+      const request = new NextRequest(new URL(path, 'http://localhost'));
 
-    const response = proxy(request);
+      const response = proxy(request);
 
-    expect(response.status).toBe(307);
-    expect(response.headers.get('location')).toBe('http://localhost/login');
-  });
+      expect(response.status).toBe(307);
+      expect(response.headers.get('location')).toBe('http://localhost/login');
+    }
+  );
 
   it('allows the request when the session cookie is present', () => {
     mockGetSessionCookie.mockReturnValue('session-token');
@@ -34,6 +37,30 @@ describe('proxy', () => {
 
     expect(response.headers.get('location')).toBeNull();
   });
+
+  it.each([
+    {
+      path: '/category/DESIGN?page=2',
+      destination: '/ja/category/DESIGN?page=2',
+    },
+    {
+      path: '/search?query=a%26b&page=3',
+      destination: '/ja/search?query=a%26b&page=3',
+    },
+  ])(
+    'serves $path from $destination without a session',
+    async ({ path, destination }) => {
+      const { getRewrittenUrl } = await import(
+        'next/experimental/testing/server'
+      );
+      mockGetSessionCookie.mockReturnValue(null);
+      const request = new NextRequest(new URL(path, 'http://localhost'));
+
+      const response = proxy(request);
+
+      expect(getRewrittenUrl(response)).toBe(`http://localhost${destination}`);
+    }
+  );
 });
 
 describe('config.matcher', () => {
@@ -60,6 +87,24 @@ describe('config.matcher', () => {
       url: '/settings',
       headers: { rsc: '1' },
       expected: true,
+    },
+    {
+      scenario: 'an RSC request to a category page',
+      url: '/category/DESIGN?page=2',
+      headers: { rsc: '1' },
+      expected: true,
+    },
+    {
+      scenario: 'an RSC request to the search page',
+      url: '/search?query=a&page=2',
+      headers: { rsc: '1' },
+      expected: true,
+    },
+    {
+      scenario: 'a document request to a category page',
+      url: '/category/DESIGN?page=2',
+      headers: {},
+      expected: false,
     },
   ])('returns $expected for $scenario', async ({ url, headers, expected }) => {
     const { unstable_doesMiddlewareMatch } = await import(
