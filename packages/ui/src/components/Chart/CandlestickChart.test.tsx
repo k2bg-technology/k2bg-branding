@@ -352,8 +352,8 @@ describe('CandlestickChart', () => {
     const { container } = render(sut);
 
     const ticks = axisLabels(container, 'y');
-    expect(ticks.at(0)).toBe('90');
-    expect(ticks.at(-1)).toBe('130');
+    expect(ticks[0]).toBe('90');
+    expect(ticks[ticks.length - 1]).toBe('130');
   });
 
   it('renders the named chart surface with no candles or tooltip for empty input', () => {

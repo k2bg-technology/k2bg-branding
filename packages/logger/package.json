@@ -21,7 +21,7 @@
     "pino": "^10.4.0"
   },
   "devDependencies": {
-    "@types/node": "^17.0.45",
+    "@types/node": "^26.6.10",
     "biome-config": "workspace:*",
     "tsconfig": "workspace:*",
     "vitest": "^5.1.1"
