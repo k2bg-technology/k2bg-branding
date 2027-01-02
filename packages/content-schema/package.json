@@ -30,7 +30,7 @@
   },
   "devDependencies": {
     "tsup": "^9.0.0",
-    "vitest": "^5.1.1",
+    "vitest": "^5.1.2",
     "tsconfig": "workspace:*",
     "biome-config": "workspace:*"
   }
